@@ -151,7 +151,7 @@ export function GuestsClient({ guests, questions, baseUrl }: Props) {
       </PageHeader>
 
       {withoutLink > 0 && (
-        <Card className="mb-4 flex flex-col items-start gap-3 border-gold/40 !bg-[#fbf6ea] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <Card className="mb-4 flex flex-col items-start gap-3 border-gold/40 !bg-[#f7f4ed] p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-ink-soft">
             <strong className="font-medium text-ink">{withoutLink}</strong> guest{withoutLink > 1 ? "s don't" : " doesn't"} have an active invitation link yet.
           </p>
@@ -265,7 +265,7 @@ export function GuestsClient({ guests, questions, baseUrl }: Props) {
         <Card className="overflow-hidden">
           {/* Desktop table */}
           <table className="hidden w-full text-left text-sm md:table">
-            <thead className="border-b border-[#efe8dc] text-[0.68rem] tracking-[0.1em] text-taupe uppercase">
+            <thead className="border-b border-[#ece6da] text-[0.68rem] tracking-[0.1em] text-taupe uppercase">
               <tr>
                 <th className="w-10 py-3 pl-4">
                   <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" className="accent-[var(--accent)]" />
@@ -278,9 +278,9 @@ export function GuestsClient({ guests, questions, baseUrl }: Props) {
                 <th className="py-3 pr-4 text-right font-normal">Share</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f3ede3]">
+            <tbody className="divide-y divide-[#ece6da]">
               {filtered.map((g) => (
-                <tr key={g.id} className="group align-middle hover:bg-[#fbf8f2]">
+                <tr key={g.id} className="group align-middle hover:bg-[#f7f4ed]">
                   <td className="py-3 pl-4">
                     <input type="checkbox" checked={selected.has(g.id)} onChange={() => toggle(g.id)} aria-label={`Select ${fullName(g)}`} className="accent-[var(--accent)]" />
                   </td>
@@ -329,7 +329,7 @@ export function GuestsClient({ guests, questions, baseUrl }: Props) {
           </table>
 
           {/* Mobile cards */}
-          <ul className="divide-y divide-[#f3ede3] md:hidden">
+          <ul className="divide-y divide-[#ece6da] md:hidden">
             {filtered.map((g) => (
               <li key={g.id} className="p-4">
                 <div className="flex items-start gap-3">
@@ -422,7 +422,7 @@ function ShareActions({
   busy: boolean;
   align?: "start" | "end";
 }) {
-  const icon = "flex h-8 w-8 items-center justify-center rounded-full border border-[#e9e1d2] text-ink-soft transition hover:border-gold hover:text-ink";
+  const icon = "flex h-8 w-8 items-center justify-center rounded-full border border-[#e3dbcb] text-ink-soft transition hover:border-gold hover:text-ink";
   if (!url) {
     return (
       <div className={`flex ${align === "end" ? "justify-end" : ""}`}>
@@ -561,7 +561,7 @@ function BulkForm({
   return (
     <Modal open={open} onClose={onClose} title="Add several guests" wide>
       <p className="mb-4 text-sm text-ink-soft">
-        One guest per line: <code className="rounded bg-[#f3ede2] px-1.5 py-0.5 text-xs">Name, people invited, phone, e-mail</code>. Only the name is required. You can paste straight from a spreadsheet.
+        One guest per line: <code className="rounded bg-[#ece6da] px-1.5 py-0.5 text-xs">Name, people invited, phone, e-mail</code>. Only the name is required. You can paste straight from a spreadsheet.
       </p>
       <textarea
         className="admin-input font-mono !text-xs"
@@ -635,7 +635,7 @@ function GuestDetail({
           </div>
 
           {g.rsvp_status !== "pending" && (
-            <section className="rounded-2xl border border-[#efe8dc] bg-[#fbf8f2] p-5">
+            <section className="rounded-2xl border border-[#ece6da] bg-[#f7f4ed] p-5">
               <h3 className="mb-3 font-serif text-xl text-ink">Their reply</h3>
               <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-2">
                 {g.rsvp_status === "accepted" && (
@@ -696,7 +696,7 @@ function GuestDetail({
             <h3 className="mb-3 font-serif text-xl text-ink">Invitation link</h3>
             {url ? (
               <>
-                <div className="flex items-center gap-2 rounded-xl border border-[#ebe3d4] bg-[#fbf8f2] p-2 pl-3">
+                <div className="flex items-center gap-2 rounded-xl border border-[#e3dbcb] bg-[#f7f4ed] p-2 pl-3">
                   <code className="min-w-0 flex-1 truncate text-xs text-ink-soft">{url}</code>
                   <Button size="sm" onClick={() => onCopy(g)}>
                     Copy
@@ -706,13 +706,13 @@ function GuestDetail({
                   <a className="rounded-full bg-[#25d366]/10 px-3.5 py-1.5 text-xs text-[#1b7a43] hover:bg-[#25d366]/20" href={whatsappUrl(g.phone, inviteMessage(g.first_name, url, g.language))} target="_blank" rel="noopener noreferrer">
                     WhatsApp
                   </a>
-                  <a className="rounded-full bg-[#f3ede2] px-3.5 py-1.5 text-xs text-ink-soft hover:text-ink" href={mailtoUrl(g.email, g.first_name, url, g.language)}>
+                  <a className="rounded-full bg-[#ece6da] px-3.5 py-1.5 text-xs text-ink-soft hover:text-ink" href={mailtoUrl(g.email, g.first_name, url, g.language)}>
                     E-mail
                   </a>
-                  <button className="rounded-full bg-[#f3ede2] px-3.5 py-1.5 text-xs text-ink-soft hover:text-ink" onClick={() => onShare(g)}>
+                  <button className="rounded-full bg-[#ece6da] px-3.5 py-1.5 text-xs text-ink-soft hover:text-ink" onClick={() => onShare(g)}>
                     Share…
                   </button>
-                  <a className="rounded-full bg-[#f3ede2] px-3.5 py-1.5 text-xs text-ink-soft hover:text-ink" href={`${url}?preview=1`} target="_blank" rel="noopener noreferrer">
+                  <a className="rounded-full bg-[#ece6da] px-3.5 py-1.5 text-xs text-ink-soft hover:text-ink" href={`${url}?preview=1`} target="_blank" rel="noopener noreferrer">
                     Preview
                   </a>
                 </div>
@@ -726,7 +726,7 @@ function GuestDetail({
             )}
           </section>
 
-          <div className="flex flex-wrap gap-2 border-t border-[#efe8dc] pt-5">
+          <div className="flex flex-wrap gap-2 border-t border-[#ece6da] pt-5">
             <Button variant="primary" size="sm" onClick={() => onEdit(g)}>
               Edit
             </Button>

@@ -6,25 +6,14 @@ import { markOpened } from "@/app/invitation/actions";
 import { dictionaries } from "@/lib/i18n";
 import type { InvitationView } from "@/lib/invitation-view";
 import { formatDotted } from "@/lib/time";
-import type { Lang, PublicGuest, ThemeAccent, ThemePaper } from "@/lib/types";
+import { ACCENT_PRESETS, PAPER_PRESETS, normaliseAccent, normalisePaper } from "@/lib/theme";
+import type { Lang, PublicGuest } from "@/lib/types";
 import { LanguageToggle, MusicToggle } from "./controls";
 import { Envelope } from "./envelope";
 import { FinalPage } from "./final-page";
 import { Guestbook } from "./guestbook";
 import { RsvpSection } from "./rsvp";
-import { Closing, DateSection, Evening, Hero, Letter, Programme, Venue } from "./sections";
-
-const ACCENTS: Record<ThemeAccent, { accent: string; soft: string }> = {
-  bordeaux: { accent: "#5c1a2b", soft: "#7a2e40" },
-  or: { accent: "#7d5f2e", soft: "#977741" },
-  nuit: { accent: "#1f2a44", soft: "#34415f" },
-  noir: { accent: "#2b2324", soft: "#4a3f3f" },
-};
-const PAPERS: Record<ThemePaper, { paper: string; deep: string }> = {
-  ivory: { paper: "#faf6ef", deep: "#f3ecdf" },
-  champagne: { paper: "#f6eee0", deep: "#eee3cf" },
-  blanc: { paper: "#fdfcf9", deep: "#f5f1ea" },
-};
+import { Closing, DateSection, Evening, Gallery, Hero, Letter, Programme, Venue } from "./sections";
 
 type Stage = "sealed" | "open";
 
@@ -71,8 +60,8 @@ export function InvitationExperience({ token, guest, view }: Props) {
     setStage("open");
   }, []);
 
-  const accent = ACCENTS[view.theme.accent] ?? ACCENTS.bordeaux;
-  const paper = PAPERS[view.theme.paper] ?? PAPERS.ivory;
+  const accent = ACCENT_PRESETS[normaliseAccent(view.theme.accent)];
+  const paper = PAPER_PRESETS[normalisePaper(view.theme.paper)];
   const themeVars = {
     "--accent": accent.accent,
     "--accent-soft": accent.soft,
@@ -123,6 +112,7 @@ export function InvitationExperience({ token, guest, view }: Props) {
           >
             <Hero view={view} t={t} lang={lang} />
             <Letter view={view} t={t} lang={lang} greeting={guest.greetingName} />
+            <Gallery view={view} t={t} lang={lang} />
             <DateSection view={view} t={t} lang={lang} icsUrl={`/invitation/${token}/calendar`} />
             <Programme view={view} t={t} lang={lang} />
             <Venue view={view} t={t} lang={lang} />

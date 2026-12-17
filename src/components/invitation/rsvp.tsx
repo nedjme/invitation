@@ -6,6 +6,7 @@ import { submitRsvp } from "@/app/invitation/actions";
 import type { Dict } from "@/lib/i18n";
 import { formatDate, formatLongDate } from "@/lib/time";
 import type { Accommodation, CustomQuestion, Lang, PublicGuest } from "@/lib/types";
+import { Star8 } from "../ornaments";
 import { Reveal } from "./reveal";
 
 const SILK = [0.22, 1, 0.36, 1] as const;
@@ -101,6 +102,9 @@ function RsvpSummary({
   return (
     <div className="relative border border-line bg-paper px-6 py-10 text-center sm:px-12">
       <div className="pointer-events-none absolute inset-[5px] border border-line/60" />
+      <span className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-paper px-2 text-gold">
+        <Star8 size={14} />
+      </span>
       <p className="eyebrow">{t.yourReply}</p>
       <p className="mt-4 font-serif text-3xl font-light text-ink">
         {accepted ? t.attending : t.notAttending}
@@ -193,7 +197,7 @@ function RsvpForm({
 
   return (
     <form onSubmit={submit} noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="mx-auto grid max-w-lg grid-cols-2 gap-3 sm:gap-5">
         <ChoiceCard
           selected={choice === "accepted"}
           dimmed={choice === "declined"}
@@ -315,14 +319,14 @@ function RsvpForm({
               <button
                 type="submit"
                 disabled={pending}
-                className="relative w-full overflow-hidden bg-accent px-10 py-4.5 font-sans text-[0.72rem] font-normal uppercase tracking-[0.32em] text-paper transition-[background-color,opacity] duration-500 hover:bg-accent-soft disabled:opacity-70 sm:w-auto"
+                className="relative w-full overflow-hidden bg-accent px-10 py-4.5 font-sans text-[0.7rem] font-medium uppercase tracking-[0.32em] text-paper transition-[background-color,opacity] duration-500 hover:bg-accent-soft disabled:opacity-70 sm:w-auto"
               >
                 {pending ? t.sending : rsvp.status !== "pending" ? t.update : t.send}
                 {pending && (
                   <motion.span
-                    className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                    className="absolute bottom-0 left-0 h-px w-1/3 bg-[#ddcb9f]"
                     animate={{ x: ["-100%", "320%"] }}
-                    transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+                    transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
                   />
                 )}
               </button>
@@ -363,40 +367,28 @@ function ChoiceCard({
       aria-pressed={selected}
       whileTap={{ scale: 0.985 }}
       animate={{ opacity: dimmed ? 0.55 : 1 }}
-      className={`group relative flex min-h-[8.5rem] flex-col items-center justify-center gap-4 border px-6 py-7 text-center transition-colors duration-500 ${
-        selected
-          ? "border-accent bg-accent text-paper"
-          : "border-line bg-paper/60 text-ink hover:border-gold"
+      transition={{ duration: 0.6 }}
+      className={`group relative flex min-h-[14.5rem] flex-col items-center justify-end gap-4 rounded-t-full border px-4 pt-14 pb-7 text-center transition-colors duration-700 sm:min-h-[16rem] sm:px-7 ${
+        selected ? "border-accent bg-accent text-paper" : "border-line bg-paper/60 text-ink hover:border-gold"
       }`}
     >
       <span
-        className={`pointer-events-none absolute inset-[5px] border transition-colors duration-500 ${
-          selected ? "border-paper/25" : "border-transparent group-hover:border-line"
+        className={`pointer-events-none absolute inset-[5px] rounded-t-full border transition-colors duration-700 ${
+          selected ? "border-paper/25" : "border-line/50 group-hover:border-line"
         }`}
       />
-      <span
-        className={`flex h-7 w-7 items-center justify-center rounded-full border transition-colors duration-500 ${
-          selected ? "border-paper/60" : "border-gold/60"
-        }`}
-      >
-        <AnimatePresence>
-          {selected && (
-            <motion.svg
-              width="12"
-              height="12"
-              viewBox="0 0 12 12"
-              initial={{ opacity: 0, scale: 0.4 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <path d="M6 0 L12 6 L6 12 L0 6 Z" fill="currentColor" />
-            </motion.svg>
-          )}
-        </AnimatePresence>
+      <span className={`transition-colors duration-700 ${selected ? "text-[#ddcb9f]" : "text-gold"}`}>
+        <motion.span
+          className="block"
+          animate={{ rotate: selected ? 45 : 0, scale: selected ? 1.1 : 1 }}
+          transition={{ duration: 0.9, ease: SILK }}
+        >
+          <Star8 size={20} filled={selected} />
+        </motion.span>
       </span>
       <span
         className={`font-serif leading-snug ${
-          emphasis ? "text-[1.55rem] font-normal" : "text-[1.2rem] font-light italic"
+          emphasis ? "text-[1.3rem] font-normal sm:text-[1.55rem]" : "text-[1.05rem] font-light italic sm:text-[1.2rem]"
         }`}
       >
         {label}
@@ -419,7 +411,7 @@ function Question({
   return (
     <fieldset>
       <legend className="mb-5 flex items-baseline gap-3">
-        <span className="font-serif text-lg italic text-gold">{String(n).padStart(2, "0")}</span>
+        <span className="font-serif text-lg text-gold-deep italic">{String(n).padStart(2, "0")}</span>
         <span className="font-serif text-[1.3rem] leading-snug font-normal text-ink">{label}</span>
       </legend>
       {hint && <p className="-mt-3 mb-4 pl-8 font-sans text-[0.62rem] uppercase tracking-[0.22em] text-taupe">{hint}</p>}

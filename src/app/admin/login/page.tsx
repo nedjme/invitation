@@ -23,9 +23,9 @@ async function Login() {
       <div className="w-full max-w-sm text-center">
         <Monogram size={96} className="mx-auto" />
         <h1 className="mt-8 font-serif text-4xl font-light text-ink">Wedding admin</h1>
-        <p className="mt-2 font-serif text-lg italic text-ink-soft">For Nedjm Eddine &amp; Sadry only</p>
+        <p className="mt-2 font-serif text-lg italic text-ink-soft">For Nedjm Eddine &amp; Ayoub only</p>
         {demo ? (
-          <div className="mt-10 rounded-2xl border border-line bg-[#fffdf9] p-6 text-sm text-ink-soft">
+          <div className="mt-10 rounded-2xl border border-line bg-[#fbf9f4] p-6 text-sm text-ink-soft">
             <p>Demo mode is on: Supabase isn&apos;t configured, so sign-in is skipped and data lives in memory.</p>
             <Link href="/admin" className="mt-5 inline-block rounded-full bg-accent px-6 py-2.5 text-paper hover:bg-accent-soft">
               Open the dashboard

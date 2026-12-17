@@ -30,7 +30,7 @@ export function Countdown({ targetIso, t }: { targetIso: string; t: Dict }) {
   }, []);
 
   if (now !== null && now >= target) {
-    return <p className="font-script text-4xl text-accent">{t.todayIsTheDay}</p>;
+    return <p className="font-serif text-4xl font-light text-accent italic">{t.todayIsTheDay}</p>;
   }
 
   const p = now === null ? null : parts(target - now);

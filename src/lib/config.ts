@@ -59,7 +59,7 @@ export const DEFAULT_CLOSING_FR =
 
 export const DEFAULT_SETTINGS: WeddingSettings = {
   partner_one: "Nedjm Eddine Farah",
-  partner_two: "Sadry Ayoub",
+  partner_two: "Ayoub Sadry",
   wedding_date: "2027-05-22",
   ceremony_time: "13:30",
   timezone: "Europe/Paris",
@@ -81,7 +81,7 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
   rsvp_open: true,
   rsvp_deadline: "2027-04-01",
   custom_questions: [],
-  theme_accent: "bordeaux",
+  theme_accent: "olive",
   theme_paper: "ivory",
   show_countdown: true,
   music_url: null,

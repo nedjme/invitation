@@ -27,7 +27,7 @@ export function AccommodationClient({ guests }: { guests: Guest[] }) {
       </PageHeader>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="!border-accent/30 !bg-[#fbf3f4] p-5">
+        <Card className="!border-accent/30 !bg-[#eef1ea] p-5">
           <p className="text-[0.7rem] tracking-[0.08em] text-taupe uppercase">Potentially need a place</p>
           <p className="mt-3 font-serif text-4xl font-light text-accent tabular-nums">{potential}</p>
           <p className="mt-1 text-xs text-taupe">people (needs + not sure)</p>
@@ -51,7 +51,7 @@ export function AccommodationClient({ guests }: { guests: Guest[] }) {
             aria-selected={filter === f}
             onClick={() => setFilter(f)}
             className={`rounded-full px-4 py-2 text-sm transition ${
-              filter === f ? "bg-ink text-paper" : "border border-[#e4dccd] bg-[#fffdf9] text-ink-soft hover:text-ink"
+              filter === f ? "bg-ink text-paper" : "border border-[#e3dbcb] bg-[#fbf9f4] text-ink-soft hover:text-ink"
             }`}
           >
             {f === "all" ? "Everyone" : ACCOMMODATION_LABEL[f]}
@@ -63,7 +63,7 @@ export function AccommodationClient({ guests }: { guests: Guest[] }) {
         {list.length === 0 ? (
           <p className="p-10 text-center text-sm text-taupe">No confirmed guests in this group yet.</p>
         ) : (
-          <ul className="divide-y divide-[#f3ede3]">
+          <ul className="divide-y divide-[#ece6da]">
             {list.map((g) => (
               <li key={g.id} className="grid gap-2 p-4 sm:grid-cols-[1.4fr_0.6fr_1fr_1.4fr] sm:items-center sm:gap-4 sm:px-6">
                 <div>

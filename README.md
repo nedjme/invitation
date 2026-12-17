@@ -1,6 +1,6 @@
-# N & S — Digital wedding invitation
+# N & A — Digital wedding invitation
 
-Personal, animated wedding invitations for **Nedjm Eddine Farah & Sadry Ayoub**
+Personal, animated wedding invitations for **Nedjm Eddine Farah & Ayoub Sadry**
 (Saturday 22 May 2027, 13:30, Mairie de Trappes), with RSVP, accommodation
 tracking, a guestbook and a private admin dashboard.
 
@@ -35,6 +35,10 @@ left open by mistake.
 1. Create a project at [supabase.com](https://supabase.com). The Paris region
    (`eu-west-3`) is the best fit.
 2. **SQL Editor →** paste and run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql).
+   If you ran it before the design refresh, also run
+   [`0002_maghrebi_theme.sql`](supabase/migrations/0002_maghrebi_theme.sql)
+   (it also sets the second partner to "Ayoub Sadry"; you can instead edit the
+   names in *Settings → The couple*).
 3. **Authentication → Users → Add user**: create one account for each of you
    (e-mail + password). Turn off public sign-ups in
    *Authentication → Providers → Email*.
@@ -77,6 +81,11 @@ every invitation link and link preview.
   switch on *Show the restaurant*), wording in English and French, dress code,
   RSVP deadline / close replies, extra questions, accent colour & paper,
   countdown, guestbook, optional music.
+- **Photos →** an optional gallery of your own photographs, shown on the
+  invitation in arch-shaped frames. It stays hidden until you add one. Images
+  are resized in the browser, stored in a private Supabase Storage bucket
+  (`wedding-photos`, created automatically on the first upload) and served to
+  guests through links that expire after a day. Up to 12 photos.
 - **Export CSV** (Guests, Accommodation and Guestbook pages): all guests,
   attending, declined, pending, accommodation, guestbook. Tick *French Excel
   format* if Excel puts everything in one column.
@@ -88,12 +97,14 @@ src/
   app/
     invitation/[token]/   guest page (+ /calendar .ics download)
     invitation/actions.ts markOpened · submitRsvp · signGuestbook
-    admin/(dashboard)/    overview · guests · accommodation · guestbook · settings
+    admin/(dashboard)/    overview · guests · accommodation · guestbook · photos · settings
     admin/actions.ts      all admin mutations (each re-checks admin rights)
     admin/export/[kind]/  CSV exports
     opengraph-image.tsx   generic link-preview image (no guest data)
   components/invitation/  envelope, sections, RSVP, countdown, guestbook, finale
   components/admin/       dashboard UI
+  components/ornaments    arch, eight-pointed star, zellige, lattice, olive sprig
+  lib/theme.ts            accent (olive · terracotta · walnut) & paper presets
   lib/data/               storage interface → Supabase or in-memory demo
   proxy.ts                admin session guard (Next 16's replacement for middleware)
 supabase/migrations/      schema, RLS, atomic "opened" counter
@@ -116,6 +127,15 @@ supabase/migrations/      schema, RLS, atomic "opened" counter
 - **Private by default:** `noindex`, `Referrer-Policy: no-referrer` (so
   invitation URLs never leak to Google Maps and similar), and no framing.
 - **CSV exports** are protected against spreadsheet formula injection.
+
+### Design
+
+Contemporary Maghrebi: ivory `#F7F4ED` and limestone `#EAE2D4` lead, deep olive
+`#34483B` marks the important moments, terracotta `#B17B55` and antique brass
+`#C5A66D` are accents only, text is dark walnut `#44352F`. Type is Cormorant
+Garamond (names, headings) with DM Sans. Architectural motifs — horseshoe
+arches, the eight-pointed star, tone-on-tone zellige, a lattice divider — are
+used sparingly, and every animation respects *reduce motion*.
 
 ### Time zone
 

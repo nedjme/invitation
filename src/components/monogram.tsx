@@ -1,28 +1,30 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { useId } from "react";
+import { starPoints } from "./ornaments";
 
-/** Arc path between two angles (degrees, 0 = 3 o'clock, clockwise). */
-function arc(cx: number, cy: number, r: number, from: number, to: number) {
-  const rad = (d: number) => (d * Math.PI) / 180;
-  const x1 = cx + r * Math.cos(rad(from));
-  const y1 = cy + r * Math.sin(rad(from));
-  const x2 = cx + r * Math.cos(rad(to));
-  const y2 = cy + r * Math.sin(rad(to));
-  const large = to - from > 180 ? 1 : 0;
-  return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+/** The couple's initials, in one place: Nedjm Eddine · Ayoub. */
+export const INITIALS = ["N", "A"] as const;
+
+// Horseshoe arch in a 240 × 240 box: circle centred (120, 104), the arc runs
+// past the half-circle and springs at 30° below the horizontal.
+const C = { x: 120, y: 104 };
+function horseshoe(r: number, foot: number) {
+  const dx = r * Math.cos(Math.PI / 6);
+  const dy = r * Math.sin(Math.PI / 6);
+  const l = (C.x - dx).toFixed(2);
+  const rr = (C.x + dx).toFixed(2);
+  const y = (C.y + dy).toFixed(2);
+  return `M${l} ${foot} V${y} A${r} ${r} 0 1 1 ${rr} ${y} V${foot}`;
 }
-
-const GAP = 7;
-const RING_OUTER = [arc(120, 120, 108, -90 + GAP, 90 - GAP), arc(120, 120, 108, 90 + GAP, 270 - GAP)];
-const RING_INNER = [arc(120, 120, 101, -90 + GAP + 2, 90 - GAP - 2), arc(120, 120, 101, 90 + GAP + 2, 270 - GAP - 2)];
+const OUTER = horseshoe(84, 208);
+const INNER = horseshoe(77, 208);
 
 interface MonogramProps {
   size?: number | string;
-  /** Draw itself on mount / when it enters the viewport. */
+  /** Draw itself when it enters the viewport. */
   animated?: boolean;
-  /** Curved date along the lower ring. */
+  /** Small date set beneath the threshold of the arch. */
   withDate?: string;
   tone?: "ink" | "light";
   className?: string;
@@ -30,25 +32,16 @@ interface MonogramProps {
 }
 
 /**
- * N · S monogram: an upright Roman N interlaced with an italic S inside a
- * broken double ring, punctuated with two diamonds — in the manner of
- * engraved Parisian stationery.
+ * N · A under a horseshoe arch with a khatam keystone: an upright Roman N
+ * overlapped by an italic A, drawn in fine brass line like a carved lintel.
  */
-export function Monogram({
-  size = 160,
-  animated = false,
-  withDate,
-  tone = "ink",
-  className,
-  delay = 0,
-}: MonogramProps) {
+export function Monogram({ size = 160, animated = false, withDate, tone = "ink", className, delay = 0 }: MonogramProps) {
   const reduce = useReducedMotion();
-  const id = useId().replace(/:/g, "");
   const draw = animated && !reduce;
 
-  const ringColor = tone === "light" ? "var(--gold-light)" : "var(--gold)";
+  const line = tone === "light" ? "var(--brass-light)" : "var(--gold)";
   const nColor = tone === "light" ? "var(--paper)" : "var(--accent)";
-  const sColor = tone === "light" ? "var(--gold-light)" : "var(--gold-deep)";
+  const sColor = tone === "light" ? "var(--brass-light)" : "var(--gold-deep)";
 
   const stroke = (i: number) =>
     draw
@@ -56,17 +49,16 @@ export function Monogram({
           initial: { pathLength: 0, opacity: 0 },
           whileInView: { pathLength: 1, opacity: 1 },
           viewport: { once: true },
-          transition: { duration: 1.8, delay: delay + i * 0.15, ease: [0.65, 0, 0.35, 1] as const },
+          transition: { duration: 2.2, delay: delay + i * 0.2, ease: [0.65, 0, 0.35, 1] as const },
         }
       : {};
-
-  const letter = (i: number) =>
+  const appear = (d: number, extra: object = {}) =>
     draw
       ? {
-          initial: { opacity: 0, filter: "blur(6px)", y: 6 },
-          whileInView: { opacity: 1, filter: "blur(0px)", y: 0 },
+          initial: { opacity: 0, y: 6, ...extra },
+          whileInView: { opacity: 1, y: 0, scale: 1 },
           viewport: { once: true },
-          transition: { duration: 1.4, delay: delay + 0.7 + i * 0.25, ease: [0.22, 1, 0.36, 1] as const },
+          transition: { duration: 1.5, delay: delay + d, ease: [0.22, 1, 0.36, 1] as const },
         }
       : {};
 
@@ -77,80 +69,57 @@ export function Monogram({
       height={size}
       className={className}
       role="img"
-      aria-label="Monogram N & S"
+      aria-label={`Monogram ${INITIALS[0]} & ${INITIALS[1]}`}
     >
-      <defs>
-        <path id={`date-${id}`} d={arc(120, 120, 86, 150, 30).replace(" 0 1 ", " 0 0 ")} />
-      </defs>
+      <motion.path d={OUTER} fill="none" stroke={line} strokeWidth={1.1} {...stroke(0)} />
+      <motion.path d={INNER} fill="none" stroke={line} strokeWidth={0.55} opacity={0.8} {...stroke(1)} />
+      <motion.line x1="34" y1="208" x2="206" y2="208" stroke={line} strokeWidth={1} {...stroke(2)} />
 
-      {RING_OUTER.map((d, i) => (
-        <motion.path key={`o${i}`} d={d} fill="none" stroke={ringColor} strokeWidth={1.1} {...stroke(i)} />
-      ))}
-      {RING_INNER.map((d, i) => (
-        <motion.path key={`i${i}`} d={d} fill="none" stroke={ringColor} strokeWidth={0.5} opacity={0.8} {...stroke(i + 1)} />
-      ))}
-
-      {[12, 228].map((y, i) => (
-        <motion.path
-          key={y}
-          d={`M120 ${y - 6} L125 ${y} L120 ${y + 6} L115 ${y} Z`}
-          fill={ringColor}
-          {...(draw
-            ? {
-                initial: { scale: 0, opacity: 0 },
-                whileInView: { scale: 1, opacity: 1 },
-                viewport: { once: true },
-                transition: { duration: 0.8, delay: delay + 1.2 + i * 0.1 },
-              }
-            : {})}
-          style={{ transformOrigin: `120px ${y}px` }}
-        />
-      ))}
+      <motion.polygon
+        points={starPoints(120, 20, 7.5, 22.5)}
+        fill={line}
+        style={{ transformOrigin: "120px 20px" }}
+        {...appear(1.4, { scale: 0 })}
+      />
 
       <motion.text
-        x="103"
-        y="141"
+        x="104"
+        y="152"
         textAnchor="middle"
-        fontSize="104"
+        fontSize="96"
         fontWeight={300}
         fill={nColor}
         style={{ fontFamily: "var(--font-serif)" }}
-        {...letter(0)}
+        {...appear(0.8)}
       >
-        N
+        {INITIALS[0]}
       </motion.text>
       <motion.text
-        x="140"
-        y="160"
+        x="139"
+        y="172"
         textAnchor="middle"
-        fontSize="104"
+        fontSize="96"
         fontStyle="italic"
         fontWeight={400}
         fill={sColor}
         style={{ fontFamily: "var(--font-serif)" }}
-        {...letter(1)}
+        {...appear(1.05)}
       >
-        S
+        {INITIALS[1]}
       </motion.text>
 
       {withDate && (
         <motion.text
-          fontSize="9.5"
-          letterSpacing="3.2"
-          fill={ringColor}
+          x="120"
+          y="230"
+          textAnchor="middle"
+          fontSize="10"
+          letterSpacing="3.4"
+          fill={tone === "light" ? "var(--brass-light)" : "var(--gold-deep)"}
           style={{ fontFamily: "var(--font-sans)" }}
-          {...(draw
-            ? {
-                initial: { opacity: 0 },
-                whileInView: { opacity: 1 },
-                viewport: { once: true },
-                transition: { duration: 1.2, delay: delay + 1.5 },
-              }
-            : {})}
+          {...appear(1.6)}
         >
-          <textPath href={`#date-${id}`} startOffset="50%" textAnchor="middle">
-            {withDate}
-          </textPath>
+          {withDate}
         </motion.text>
       )}
     </svg>

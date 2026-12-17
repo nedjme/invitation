@@ -29,7 +29,7 @@ export function ExportMenu({ only }: { only?: string[] }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="inline-flex items-center gap-2 rounded-full border border-[#e4dccd] bg-[#fffdf9] px-4.5 py-2.5 text-sm text-ink hover:border-gold"
+        className="inline-flex items-center gap-2 rounded-full border border-[#e3dbcb] bg-[#fbf9f4] px-4.5 py-2.5 text-sm text-ink hover:border-gold"
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
           <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" />
@@ -37,7 +37,7 @@ export function ExportMenu({ only }: { only?: string[] }) {
         Export CSV
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-2 w-64 rounded-2xl border border-[#ebe3d4] bg-[#fffdf9] p-2 shadow-xl">
+        <div className="absolute right-0 z-30 mt-2 w-64 rounded-2xl border border-[#e3dbcb] bg-[#fbf9f4] p-2 shadow-xl">
           {items.map((e) => (
             <a
               key={e.kind}
@@ -48,7 +48,7 @@ export function ExportMenu({ only }: { only?: string[] }) {
               {e.label}
             </a>
           ))}
-          <label className="mt-1 flex items-center gap-2 border-t border-[#f0e9dd] px-3 pt-2.5 pb-1 text-xs text-taupe">
+          <label className="mt-1 flex items-center gap-2 border-t border-[#ece6da] px-3 pt-2.5 pb-1 text-xs text-taupe">
             <input type="checkbox" checked={excel} onChange={(e) => setExcel(e.target.checked)} className="accent-[var(--accent)]" />
             French Excel format (;)
           </label>

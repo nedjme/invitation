@@ -43,7 +43,7 @@ export function LoginForm() {
         <span className="admin-label">Password</span>
         <input className="admin-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       </label>
-      {error && <p className="text-sm text-[#9b2c2c]">{error}</p>}
+      {error && <p className="text-sm text-[#9a3a2a]">{error}</p>}
       <button
         type="submit"
         disabled={busy}

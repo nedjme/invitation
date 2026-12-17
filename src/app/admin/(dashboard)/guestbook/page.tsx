@@ -5,7 +5,7 @@ import { repo } from "@/lib/data";
 
 export default function GuestbookPage() {
   return (
-    <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-[#efe9df]" />}>
+    <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-[#ece6da]" />}>
       <Guestbook />
     </Suspense>
   );

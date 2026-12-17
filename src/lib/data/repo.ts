@@ -6,6 +6,7 @@ import type {
   GuestInput,
   InvitationEvent,
   InviteStatus,
+  Photo,
   RsvpInput,
   WeddingSettings,
 } from "../types";
@@ -35,6 +36,10 @@ export interface Repo {
   addGuestbookEntry(e: Pick<GuestbookEntry, "guest_id" | "author_name" | "message">): Promise<void>;
   setGuestbookStatus(id: string, status: GuestbookStatus): Promise<void>;
   deleteGuestbookEntry(id: string): Promise<void>;
+
+  listPhotos(): Promise<Photo[]>;
+  addPhoto(bytes: Uint8Array, contentType: string): Promise<void>;
+  deletePhoto(id: string): Promise<void>;
 
   isAdminEmail(email: string): Promise<boolean>;
 }

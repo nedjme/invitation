@@ -3,16 +3,16 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import type { Dict } from "@/lib/i18n";
-import { Monogram } from "../monogram";
+import { ArchFrame, OliveSprig } from "../ornaments";
 
 const SILK = [0.22, 1, 0.36, 1] as const;
 
 /**
- * Slow-drifting flecks of gold leaf. Purely decorative, so they are drawn only
- * in the browser (after mount) — this keeps server HTML and client render
- * identical and avoids hydration mismatches from floating-point styles.
+ * A few slow-drifting specks of brass dust, like light in a riad courtyard.
+ * Purely decorative, so they are drawn only in the browser (after mount) —
+ * this keeps server HTML and client render identical (no hydration mismatch).
  */
-export function GoldMotes({ count = 18, className = "" }: { count?: number; className?: string }) {
+export function BrassMotes({ count = 18, className = "" }: { count?: number; className?: string }) {
   const reduce = useReducedMotion();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -26,8 +26,8 @@ export function GoldMotes({ count = 18, className = "" }: { count?: number; clas
         return {
           left: `${(r(1) * 100).toFixed(2)}%`,
           top: `${(30 + r(2) * 70).toFixed(2)}%`,
-          size: Math.round((2 + r(3) * 3.5) * 10) / 10,
-          duration: 9 + r(4) * 9,
+          size: Math.round((1.5 + r(3) * 2.5) * 10) / 10,
+          duration: 14 + r(4) * 10,
           delay: r(5) * 6,
           drift: Math.round((r(6) - 0.5) * 40),
           rotate: Math.round(r(7) * 90),
@@ -41,17 +41,17 @@ export function GoldMotes({ count = 18, className = "" }: { count?: number; clas
       {motes.map((m, i) => (
         <motion.span
           key={i}
-          className="absolute block bg-gold-light"
+          className="absolute block bg-gold"
           style={{
             left: m.left,
             top: m.top,
             width: m.size,
             height: m.size,
             rotate: m.rotate,
-            borderRadius: i % 3 === 0 ? "50%" : "1px",
+            borderRadius: "50%",
           }}
           initial={{ opacity: 0, y: 0 }}
-          animate={{ opacity: [0, 0.9, 0], y: -220, x: m.drift }}
+          animate={{ opacity: [0, 0.55, 0], y: -180, x: m.drift }}
           transition={{ duration: m.duration, delay: m.delay, repeat: Infinity, ease: "linear" }}
         />
       ))}
@@ -86,71 +86,62 @@ export function FinalPage({ name, accepted, names, dateLabel, t, onClose }: Fina
       role="dialog"
       aria-modal="true"
       aria-label={t.thankYou}
-      className="paper-grain fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-paper px-6 py-12"
+      className="paper-grain fixed inset-0 z-50 flex overflow-y-auto bg-paper px-5 py-10"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.6 } }}
       transition={{ duration: 0.8 }}
       style={{
         backgroundImage:
-          "radial-gradient(90% 60% at 50% 40%, color-mix(in srgb, var(--champagne) 60%, transparent), transparent 70%)",
+          "radial-gradient(90% 60% at 50% 40%, color-mix(in srgb, var(--paper-deep) 70%, transparent), transparent 72%)",
       }}
     >
-      <GoldMotes count={accepted ? 26 : 14} />
+      <BrassMotes count={accepted ? 12 : 6} />
 
-      <div className="relative w-full max-w-md text-center">
-        {/* engraved frame */}
-        <motion.div
-          className="pointer-events-none absolute -inset-x-2 -inset-y-10 border border-line sm:-inset-x-10"
-          initial={{ opacity: 0, scale: 0.97 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.4, delay: 0.2, ease: SILK }}
-        />
-
-        <motion.svg
-          viewBox="0 0 80 80"
-          className="mx-auto h-16 w-16"
-          initial="hidden"
-          animate="visible"
-          aria-hidden
+      <div className="relative m-auto w-full max-w-md text-center">
+        <ArchFrame
+          fill="var(--beige)"
+          delay={0.1}
+          crown={
+            <motion.svg viewBox="0 0 80 80" className="mb-2 h-14 w-14" initial="hidden" animate="visible" aria-hidden>
+              <motion.circle
+                cx="40"
+                cy="40"
+                r="36"
+                fill="none"
+                stroke="var(--gold)"
+                strokeWidth="1"
+                variants={{ hidden: { pathLength: 0 }, visible: { pathLength: 1 } }}
+                transition={{ duration: 1.4, delay: 0.6, ease: [0.65, 0, 0.35, 1] }}
+              />
+              {accepted ? (
+                <motion.path
+                  d="M26 41 L36 51 L55 30"
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  variants={{ hidden: { pathLength: 0 }, visible: { pathLength: 1 } }}
+                  transition={{ duration: 0.8, delay: 1.7, ease: SILK }}
+                />
+              ) : (
+                <motion.path
+                  d="M40 56 C 26 46, 25 34, 33 31 C 37 30, 40 33, 40 36 C 40 33, 43 30, 47 31 C 55 34, 54 46, 40 56 Z"
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth="1.3"
+                  strokeLinejoin="round"
+                  variants={{ hidden: { pathLength: 0 }, visible: { pathLength: 1 } }}
+                  transition={{ duration: 1.2, delay: 1.6, ease: SILK }}
+                />
+              )}
+            </motion.svg>
+          }
         >
-          <motion.circle
-            cx="40"
-            cy="40"
-            r="36"
-            fill="none"
-            stroke="var(--gold)"
-            strokeWidth="1"
-            variants={{ hidden: { pathLength: 0 }, visible: { pathLength: 1 } }}
-            transition={{ duration: 1.3, ease: [0.65, 0, 0.35, 1] }}
-          />
-          {accepted && (
-            <motion.path
-              d="M26 41 L36 51 L55 30"
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              variants={{ hidden: { pathLength: 0 }, visible: { pathLength: 1 } }}
-              transition={{ duration: 0.7, delay: 1.1, ease: SILK }}
-            />
-          )}
-          {!accepted && (
-            <motion.path
-              d="M40 56 C 26 46, 25 34, 33 31 C 37 30, 40 33, 40 36 C 40 33, 43 30, 47 31 C 55 34, 54 46, 40 56 Z"
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="1.2"
-              strokeLinejoin="round"
-              variants={{ hidden: { pathLength: 0 }, visible: { pathLength: 1 } }}
-              transition={{ duration: 1.2, delay: 1.0, ease: SILK }}
-            />
-          )}
-        </motion.svg>
-
+          <div className="pt-4 pb-10">
         <motion.p
-          className="mt-8 font-script text-[3.4rem] leading-none text-accent"
+          className="font-serif text-[clamp(2.2rem,9vw,3rem)] leading-[1.05] font-light text-accent italic"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1.2, delay: 1.3, ease: SILK }}
@@ -159,7 +150,7 @@ export function FinalPage({ name, accepted, names, dateLabel, t, onClose }: Fina
         </motion.p>
 
         <motion.p
-          className="mx-auto mt-6 max-w-sm font-serif text-xl leading-relaxed font-light italic text-ink-soft"
+          className="mx-auto mt-6 max-w-sm font-serif text-[1.15rem] leading-relaxed font-light italic text-ink-soft sm:text-xl"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 1.2, delay: 1.8 }}
@@ -173,15 +164,17 @@ export function FinalPage({ name, accepted, names, dateLabel, t, onClose }: Fina
           animate={{ opacity: 1 }}
           transition={{ duration: 1.4, delay: 2.3 }}
         >
-          <Monogram size={84} />
-          <p className="mt-5 font-serif text-2xl font-light text-ink">{names}</p>
+          <OliveSprig className="w-28" />
+          <p className="mt-4 font-serif text-2xl font-light text-ink">{names}</p>
           <p className="eyebrow mt-3">{dateLabel}</p>
         </motion.div>
+          </div>
+        </ArchFrame>
 
         <motion.button
           type="button"
           onClick={onClose}
-          className="mt-12 font-sans text-[0.65rem] uppercase tracking-[0.3em] text-taupe underline decoration-line underline-offset-8 transition hover:text-ink"
+          className="mt-10 font-sans text-[0.64rem] font-medium uppercase tracking-[0.3em] text-taupe underline decoration-line underline-offset-8 transition hover:text-ink"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 3 }}

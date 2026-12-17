@@ -1,15 +1,17 @@
 /**
  * Small, quiet charts for the dashboard. Colours validated with the dataviz
- * palette checker on the card surface (#fffdf9):
- *   accepted #9b3550 · declined #bd8a35 — pass lightness, chroma, CVD & contrast.
+ * palette checker on the card surface (#fbf9f4):
+ *   accepted #008069 · declined #c4723c — pass lightness, chroma, contrast and
+ *   the normal-vision floor; protan ΔE 7.0 sits in the floor band, so every
+ *   chart keeps 2px gaps, a legend and printed values as secondary encoding.
  *   pending is a neutral "remaining" grey, not a categorical slot.
  */
 
 export const SERIES = {
-  accepted: "#9b3550",
-  declined: "#bd8a35",
-  pending: "#d9d2c7",
-  bar: "#9b3550",
+  accepted: "#008069",
+  declined: "#c4723c",
+  pending: "#d8d0c2",
+  bar: "#4a6352",
 } as const;
 
 function Tip({ children }: { children: React.ReactNode }) {
@@ -41,7 +43,7 @@ export function ReplyBar({
     <div>
       <div className="flex h-6 w-full gap-[2px]" role="img" aria-label={segs.map((s) => `${s.key} ${s.value}`).join(", ")}>
         {total === 0 ? (
-          <div className="h-full w-full rounded bg-[#efe9df]" />
+          <div className="h-full w-full rounded bg-[#ece6da]" />
         ) : (
           segs
             .filter((s) => s.value > 0)

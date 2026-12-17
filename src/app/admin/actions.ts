@@ -7,6 +7,7 @@ import { assertAdmin, getAdmin } from "@/lib/auth";
 import { isDemoMode } from "@/lib/config";
 import { repo } from "@/lib/data";
 import { createAuthClient } from "@/lib/supabase/server";
+import { ACCENT_IDS, PAPER_IDS } from "@/lib/theme";
 import { generateInviteToken } from "@/lib/tokens";
 import type { CustomQuestion, GuestbookStatus, GuestInput, WeddingSettings } from "@/lib/types";
 
@@ -213,6 +214,51 @@ export async function moderateGuestbook(id: string, status: GuestbookStatus | "d
   }
 }
 
+// ── Photos ──────────────────────────────────────────────────────────────────
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const MAX_PHOTOS = 12;
+
+/** Trust the bytes, not the declared type. */
+function sniffImage(b: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  const ascii = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  return null;
+}
+
+export async function uploadPhoto(form: FormData): Promise<ActionResult> {
+  try {
+    await assertAdmin();
+    const file = form.get("photo");
+    if (!(file instanceof File)) throw new Error("No photo received.");
+    if (file.size === 0 || file.size > MAX_PHOTO_BYTES) throw new Error("Photos must be under 5 MB.");
+    if ((await repo().listPhotos()).length >= MAX_PHOTOS) throw new Error(`The gallery holds up to ${MAX_PHOTOS} photos.`);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const type = sniffImage(bytes);
+    if (!type) throw new Error("Only JPEG, PNG or WebP images can be added.");
+    await repo().addPhoto(bytes, type);
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deletePhoto(id: string): Promise<ActionResult> {
+  try {
+    await assertAdmin();
+    const clean = z
+      .string()
+      .regex(/^(gallery\/[A-Za-z0-9_-]+\.(jpg|png|webp)|[0-9a-f-]{36})$/)
+      .parse(id);
+    await repo().deletePhoto(clean);
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 // ── Settings ────────────────────────────────────────────────────────────────
 
 const url = z
@@ -270,8 +316,8 @@ const SettingsSchema = z.object({
     .transform((v) => (v ? v : null))
     .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), "Invalid deadline"),
   custom_questions: z.array(QuestionSchema).max(10),
-  theme_accent: z.enum(["bordeaux", "or", "nuit", "noir"]),
-  theme_paper: z.enum(["ivory", "champagne", "blanc"]),
+  theme_accent: z.enum(ACCENT_IDS),
+  theme_paper: z.enum(PAPER_IDS),
   show_countdown: z.boolean(),
   music_url: url,
   guestbook_enabled: z.boolean(),

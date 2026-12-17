@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Monogram } from "@/components/monogram";
 import { AdminNav } from "@/components/admin/nav";
+import { Zellige } from "@/components/ornaments";
 import { ToastProvider } from "@/components/admin/ui";
 import { getAdmin } from "@/lib/auth";
 import { signOut } from "../actions";
@@ -8,19 +9,28 @@ import { signOut } from "../actions";
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <ToastProvider>
-      <div className="min-h-[100svh] bg-[#f7f3ec] lg:flex">
-        <aside className="sticky top-0 z-20 border-b border-[#ebe3d4] bg-[#f7f3ec]/90 backdrop-blur-md lg:h-[100svh] lg:w-64 lg:shrink-0 lg:border-r lg:border-b-0">
+      <div className="min-h-[100svh] bg-[#f3efe6] lg:flex">
+        <aside className="sticky top-0 z-20 border-b border-[#e3dbcb] bg-[#f3efe6]/90 backdrop-blur-md lg:h-[100svh] lg:w-64 lg:shrink-0 lg:overflow-hidden lg:border-r lg:border-b-0">
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-72 text-accent lg:block"
+            style={{ maskImage: "linear-gradient(to top, #000, transparent)", WebkitMaskImage: "linear-gradient(to top, #000, transparent)" }}
+            aria-hidden
+          >
+            <Zellige opacity={0.09} size={40} />
+          </div>
           <div className="flex items-center gap-3 px-5 pt-4 pb-3 lg:px-6 lg:pt-8 lg:pb-8">
             <Monogram size={44} />
             <div className="leading-tight">
-              <p className="font-serif text-lg text-ink">N &amp; S</p>
-              <p className="text-[0.65rem] tracking-[0.2em] text-taupe uppercase">Wedding admin</p>
+              <p className="font-serif text-xl text-ink">
+                N <span className="italic text-terracotta-deep">&amp;</span> A
+              </p>
+              <p className="text-[0.62rem] tracking-[0.22em] text-taupe uppercase">Wedding admin</p>
             </div>
           </div>
           <div className="px-3 pb-3 lg:px-4">
             <AdminNav />
           </div>
-          <div className="hidden px-6 lg:absolute lg:bottom-6 lg:block">
+          <div className="hidden px-6 lg:absolute lg:right-0 lg:bottom-6 lg:left-0 lg:block">
             <Suspense fallback={null}>
               <Session />
             </Suspense>
@@ -40,7 +50,7 @@ async function Session() {
   return (
     <div className="text-xs text-taupe">
       {admin.demo ? (
-        <p className="mb-2 rounded-lg bg-[#efe3c9] px-3 py-2 text-[#6b5326]">
+        <p className="mb-2 rounded-lg bg-[#ebe3d0] px-3 py-2 text-[#5f4b2a]">
           Demo mode — data is kept in memory. Connect Supabase to go live.
         </p>
       ) : (

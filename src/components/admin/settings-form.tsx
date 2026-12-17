@@ -3,20 +3,12 @@
 import { useState, useTransition } from "react";
 import { saveSettings } from "@/app/admin/actions";
 import { DEFAULT_MESSAGE_EN, DEFAULT_MESSAGE_FR } from "@/lib/config";
-import type { CustomQuestion, ThemeAccent, ThemePaper, WeddingSettings } from "@/lib/types";
+import { ACCENT_IDS, ACCENT_PRESETS, PAPER_IDS, PAPER_PRESETS } from "@/lib/theme";
+import type { CustomQuestion, WeddingSettings } from "@/lib/types";
 import { Button, Card, PageHeader, useToast } from "./ui";
 
-const ACCENTS: { id: ThemeAccent; label: string; color: string }[] = [
-  { id: "bordeaux", label: "Bordeaux", color: "#5c1a2b" },
-  { id: "or", label: "Old gold", color: "#7d5f2e" },
-  { id: "nuit", label: "Midnight", color: "#1f2a44" },
-  { id: "noir", label: "Ink", color: "#2b2324" },
-];
-const PAPERS: { id: ThemePaper; label: string; color: string }[] = [
-  { id: "ivory", label: "Ivory", color: "#faf6ef" },
-  { id: "champagne", label: "Champagne", color: "#f6eee0" },
-  { id: "blanc", label: "Cotton white", color: "#fdfcf9" },
-];
+const ACCENTS = ACCENT_IDS.map((id) => ({ id, label: ACCENT_PRESETS[id].label, color: ACCENT_PRESETS[id].accent }));
+const PAPERS = PAPER_IDS.map((id) => ({ id, label: PAPER_PRESETS[id].label, color: PAPER_PRESETS[id].paper }));
 
 export function SettingsForm({ initial }: { initial: WeddingSettings }) {
   const [s, setS] = useState<WeddingSettings>(initial);
@@ -112,7 +104,7 @@ export function SettingsForm({ initial }: { initial: WeddingSettings }) {
             <p className="admin-label">Additional questions</p>
             <div className="space-y-3">
               {s.custom_questions.map((q, i) => (
-                <div key={q.id} className="rounded-xl border border-[#ebe3d4] bg-[#fbf8f2] p-4">
+                <div key={q.id} className="rounded-xl border border-[#e3dbcb] bg-[#f7f4ed] p-4">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <input className="admin-input" value={q.label} onChange={(e) => setQuestion(i, { label: e.target.value })} placeholder="Question (English)" />
                     <input className="admin-input" value={q.label_fr ?? ""} onChange={(e) => setQuestion(i, { label_fr: e.target.value })} placeholder="Question (Français)" />
@@ -140,7 +132,7 @@ export function SettingsForm({ initial }: { initial: WeddingSettings }) {
                       Required
                     </label>
                     <button
-                      className="text-xs text-[#9b2c2c] hover:underline"
+                      className="text-xs text-[#9a3a2a] hover:underline"
                       onClick={() => set("custom_questions", s.custom_questions.filter((_, j) => j !== i))}
                     >
                       Remove
@@ -240,7 +232,7 @@ function Toggle({ checked, onChange, label, wide }: { checked: boolean; onChange
       onClick={() => onChange(!checked)}
       className={`flex items-center gap-3 text-left text-sm text-ink ${wide ? "sm:col-span-2" : ""}`}
     >
-      <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? "bg-accent" : "bg-[#ddd5c7]"}`}>
+      <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? "bg-accent" : "bg-[#d8cfbd]"}`}>
         <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : ""}`} />
       </span>
       {label}
@@ -255,7 +247,7 @@ function Swatch({ active, color, label, onClick }: { active: boolean; color: str
       onClick={onClick}
       aria-pressed={active}
       className={`flex items-center gap-2.5 rounded-full border py-1.5 pr-4 pl-1.5 text-sm transition ${
-        active ? "border-ink bg-[#fbf8f2] text-ink" : "border-[#e4dccd] text-ink-soft hover:border-gold"
+        active ? "border-ink bg-[#f7f4ed] text-ink" : "border-[#e3dbcb] text-ink-soft hover:border-gold"
       }`}
     >
       <span className="h-6 w-6 rounded-full border border-black/10" style={{ background: color }} />

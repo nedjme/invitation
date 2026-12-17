@@ -53,7 +53,7 @@ export function GuestbookClient({
             key={t}
             onClick={() => setTab(t)}
             className={`rounded-full px-4 py-2 text-sm transition ${
-              tab === t ? "bg-ink text-paper" : "border border-[#e4dccd] bg-[#fffdf9] text-ink-soft hover:text-ink"
+              tab === t ? "bg-ink text-paper" : "border border-[#e3dbcb] bg-[#fbf9f4] text-ink-soft hover:text-ink"
             }`}
           >
             {t === "all" ? "All" : LABEL[t]}
@@ -69,14 +69,14 @@ export function GuestbookClient({
           {list.map((e) => (
             <Card key={e.id} className="mb-4 break-inside-avoid p-6">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="font-script text-2xl text-gold-deep">{e.author_name}</p>
+                <p className="font-serif text-xl text-ink italic">{e.author_name}</p>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs ${
                     e.status === "approved"
-                      ? "bg-[#eef3ec] text-[#4d6b47]"
+                      ? "bg-[#e7ece5] text-[#3f5a47]"
                       : e.status === "pending"
-                        ? "bg-[#f7efe1] text-[#80602a]"
-                        : "bg-[#f1eee9] text-[#6f675e]"
+                        ? "bg-[#f6ebe2] text-[#8a5434]"
+                        : "bg-[#efebe3] text-[#6a5f55]"
                   }`}
                 >
                   {LABEL[e.status]}

@@ -46,7 +46,7 @@ create table if not exists public.wedding_settings (
   id                    smallint primary key default 1 check (id = 1),
 
   partner_one           text not null default 'Nedjm Eddine Farah',
-  partner_two           text not null default 'Sadry Ayoub',
+  partner_two           text not null default 'Ayoub Sadry',
 
   wedding_date          date not null default '2027-05-22',
   ceremony_time         time not null default '13:30',
@@ -73,7 +73,7 @@ create table if not exists public.wedding_settings (
   rsvp_deadline         date default '2027-04-01',
   custom_questions      jsonb not null default '[]'::jsonb,
 
-  theme_accent          text not null default 'bordeaux',
+  theme_accent          text not null default 'olive',
   theme_paper           text not null default 'ivory',
   show_countdown        boolean not null default true,
   music_url             text,

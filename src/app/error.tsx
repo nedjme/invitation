@@ -5,7 +5,7 @@ export default function ErrorPage({ retry }: { error: unknown; retry: () => void
   return (
     <main className="paper-grain flex min-h-[100svh] items-center justify-center bg-paper px-6 text-center">
       <div className="max-w-md">
-        <p className="eyebrow">N &amp; S</p>
+        <p className="eyebrow">N &amp; A</p>
         <h1 className="mt-6 font-serif text-3xl font-light text-ink">A small hiccup</h1>
         <p className="mt-3 font-serif text-lg italic text-ink-soft">
           Something went wrong while opening this page. Please try again in a moment.

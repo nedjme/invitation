@@ -24,16 +24,19 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
   if (!guest) return <InvalidInvitation />;
 
   const settings = await repo().getSettings();
-  const entries =
+  const [entries, photos] = await Promise.all([
     settings.guestbook_enabled && settings.guestbook_public
-      ? await repo().listGuestbook({ status: "approved" })
-      : [];
+      ? repo().listGuestbook({ status: "approved" })
+      : Promise.resolve([]),
+    // A storage hiccup must never take the invitation down with it.
+    repo().listPhotos().catch(() => []),
+  ]);
 
   return (
     <InvitationExperience
       token={token}
       guest={toPublicGuest(guest)}
-      view={buildInvitationView(settings, entries.slice(0, 24))}
+      view={buildInvitationView(settings, entries.slice(0, 24), photos.slice(0, 12))}
     />
   );
 }

@@ -34,6 +34,7 @@ export interface InvitationView {
   guestbookPublic: boolean;
   guestbook: { author: string; message: string }[];
   googleCalendarUrl: string;
+  photos: { url: string }[];
 }
 
 const firstName = (full: string) => {
@@ -50,6 +51,7 @@ export function isRsvpOpen(s: WeddingSettings, now = new Date()) {
 export function buildInvitationView(
   s: WeddingSettings,
   guestbook: { author_name: string; message: string }[],
+  photos: { url: string }[] = [],
 ): InvitationView {
   const fullAddress = `${s.venue_name}, ${s.venue_address}`;
   return {
@@ -93,6 +95,7 @@ export function buildInvitationView(
     guestbookPublic: s.guestbook_public,
     guestbook: guestbook.map((g) => ({ author: g.author_name, message: g.message })),
     googleCalendarUrl: googleCalendarUrl(s),
+    photos: photos.map((p) => ({ url: p.url })),
   };
 }
 

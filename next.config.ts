@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  experimental: {
+    // Gallery photos are resized in the browser (≈ 0.5–1.5 MB) before upload.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

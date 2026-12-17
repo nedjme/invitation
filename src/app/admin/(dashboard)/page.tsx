@@ -65,7 +65,7 @@ async function Overview() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
         {cards.map((c) => (
-          <Card key={c.label} className={`p-5 ${c.accent ? "!border-accent/30 !bg-[#fbf3f4]" : ""}`}>
+          <Card key={c.label} className={`p-5 ${c.accent ? "!border-accent/30 !bg-[#eef1ea]" : ""}`}>
             <p className="text-[0.7rem] leading-snug tracking-[0.08em] text-taupe uppercase">{c.label}</p>
             <p className={`mt-3 font-serif text-4xl font-light tabular-nums ${c.accent ? "text-accent" : "text-ink"}`}>{c.value}</p>
             <p className="mt-1 text-xs text-taupe">{c.sub}</p>
@@ -116,7 +116,7 @@ async function Overview() {
           {events.length === 0 ? (
             <p className="text-sm text-taupe">Nothing yet — activity appears as guests open and answer.</p>
           ) : (
-            <ul className="divide-y divide-[#f0e9dd]">
+            <ul className="divide-y divide-[#ece6da]">
               {events.map((e) => {
                 const g = e.guest_id ? byId.get(e.guest_id) : null;
                 return (
@@ -160,7 +160,7 @@ async function Overview() {
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-[#f0e9dd] pb-3 last:border-0">
+    <div className="flex justify-between gap-4 border-b border-[#ece6da] pb-3 last:border-0">
       <dt className="text-taupe">{label}</dt>
       <dd className="text-right text-ink">{value}</dd>
     </div>
@@ -173,7 +173,7 @@ function Skeleton() {
       <div className="mb-8 h-10 w-48 rounded bg-[#ece5d8]" />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
         {Array.from({ length: 10 }).map((_, i) => (
-          <div key={i} className="h-28 rounded-2xl bg-[#efe9df]" />
+          <div key={i} className="h-28 rounded-2xl bg-[#ece6da]" />
         ))}
       </div>
     </div>

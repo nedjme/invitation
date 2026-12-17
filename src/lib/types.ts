@@ -3,8 +3,8 @@ export type Accommodation = "needed" | "arranged" | "unsure";
 export type InviteStatus = "not_generated" | "active" | "revoked";
 export type Lang = "en" | "fr";
 
-export type ThemeAccent = "bordeaux" | "or" | "nuit" | "noir";
-export type ThemePaper = "ivory" | "champagne" | "blanc";
+export type ThemeAccent = "olive" | "terracotta" | "walnut";
+export type ThemePaper = "ivory" | "limestone" | "plaster";
 
 export type CustomQuestionType = "text" | "yesno" | "choice";
 
@@ -153,4 +153,11 @@ export interface PublicGuest {
     answers: Record<string, string>;
     updatedAt: string | null;
   };
+}
+
+/** A photograph the couple chose to share on the invitation. */
+export interface Photo {
+  id: string;
+  url: string;
+  created_at: string;
 }

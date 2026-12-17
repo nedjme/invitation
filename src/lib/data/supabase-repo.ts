@@ -1,8 +1,26 @@
 import "server-only";
 import { createServiceClient } from "../supabase/server";
+import { normaliseAccent, normalisePaper } from "../theme";
 import { DEFAULT_SETTINGS } from "../config";
 import type { Repo } from "./repo";
-import type { Guest, GuestbookEntry, InvitationEvent, WeddingSettings } from "../types";
+import type { Guest, GuestbookEntry, InvitationEvent, Photo, WeddingSettings } from "../types";
+
+// Private bucket; guests only ever receive short-lived signed URLs.
+const BUCKET = "wedding-photos";
+const FOLDER = "gallery";
+const SIGNED_URL_TTL = 60 * 60 * 24;
+
+async function ensureBucket() {
+  const db = createServiceClient();
+  const { data } = await db.storage.getBucket(BUCKET);
+  if (data) return;
+  const { error } = await db.storage.createBucket(BUCKET, {
+    public: false,
+    fileSizeLimit: "8MB",
+    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+  });
+  if (error && !/already exists/i.test(error.message)) throw new Error(error.message);
+}
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(`Database error: ${res.error.message}`);
@@ -14,6 +32,8 @@ function normaliseSettings(row: Record<string, unknown> | null): WeddingSettings
   const s = { ...DEFAULT_SETTINGS, ...row } as WeddingSettings;
   s.ceremony_time = String(s.ceremony_time).slice(0, 5);
   s.custom_questions = Array.isArray(s.custom_questions) ? s.custom_questions : [];
+  s.theme_accent = normaliseAccent(s.theme_accent);
+  s.theme_paper = normalisePaper(s.theme_paper);
   return s;
 }
 
@@ -178,6 +198,42 @@ export const supabaseRepo: Repo = {
   async deleteGuestbookEntry(id) {
     const db = createServiceClient();
     check(await db.from("guestbook_entries").delete().eq("id", id));
+  },
+
+  async listPhotos() {
+    const db = createServiceClient();
+    const { data, error } = await db.storage.from(BUCKET).list(FOLDER, {
+      limit: 100,
+      sortBy: { column: "name", order: "asc" },
+    });
+    if (error) {
+      if (/not found/i.test(error.message)) return [];
+      throw new Error(error.message);
+    }
+    const files = (data ?? []).filter((f) => f.id && !f.name.startsWith("."));
+    if (files.length === 0) return [];
+    const paths = files.map((f) => `${FOLDER}/${f.name}`);
+    const signed = await db.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_TTL);
+    if (signed.error) throw new Error(signed.error.message);
+    return files.flatMap((f, i): Photo[] => {
+      const url = signed.data?.[i]?.signedUrl;
+      return url ? [{ id: paths[i], url, created_at: f.created_at ?? "" }] : [];
+    });
+  },
+
+  async addPhoto(bytes, contentType) {
+    await ensureBucket();
+    const db = createServiceClient();
+    const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
+    const name = `${FOLDER}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+    const { error } = await db.storage.from(BUCKET).upload(name, bytes, { contentType, upsert: false });
+    if (error) throw new Error(error.message);
+  },
+
+  async deletePhoto(id) {
+    const db = createServiceClient();
+    const { error } = await db.storage.from(BUCKET).remove([id]);
+    if (error) throw new Error(error.message);
   },
 
   async isAdminEmail(email) {

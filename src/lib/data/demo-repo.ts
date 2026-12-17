@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { DEFAULT_SETTINGS } from "../config";
 import type { Repo } from "./repo";
-import type { Guest, GuestbookEntry, InvitationEvent, WeddingSettings } from "../types";
+import type { Guest, GuestbookEntry, InvitationEvent, Photo, WeddingSettings } from "../types";
 
 /**
  * In-memory store used in demo mode (no Supabase configured). Data lives for
@@ -14,6 +14,7 @@ interface Store {
   guests: Guest[];
   events: InvitationEvent[];
   guestbook: GuestbookEntry[];
+  photos: Photo[];
   seq: number;
 }
 
@@ -168,6 +169,7 @@ function seed(): Store {
         created_at: ago(94),
       },
     ],
+    photos: [],
     seq,
   };
 }
@@ -181,6 +183,21 @@ function store(): Store {
 const clone = <T,>(v: T): T => structuredClone(v);
 
 export const demoRepo: Repo = {
+  async listPhotos() {
+    return clone(store().photos);
+  },
+  async addPhoto(bytes, contentType) {
+    store().photos.push({
+      id: randomUUID(),
+      url: `data:${contentType};base64,${Buffer.from(bytes).toString("base64")}`,
+      created_at: new Date().toISOString(),
+    });
+  },
+  async deletePhoto(id) {
+    const s = store();
+    s.photos = s.photos.filter((p) => p.id !== id);
+  },
+
   async getSettings() {
     return clone(store().settings);
   },

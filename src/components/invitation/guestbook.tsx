@@ -58,7 +58,7 @@ export function Guestbook({
                 animate={{ opacity: 1, scale: 1 }}
                 className="text-center"
               >
-                <p className="font-script text-4xl text-accent">{t.thankYou}</p>
+                <p className="font-serif text-4xl font-light text-accent italic">{t.thankYou}</p>
                 <p className="mt-3 font-serif text-lg italic text-ink-soft">{t.guestbookThanks}</p>
                 {showEntries && <p className="mt-1 font-serif text-base italic text-taupe">{t.guestbookModerated}</p>}
               </motion.div>
@@ -85,7 +85,7 @@ export function Guestbook({
                   <button
                     type="submit"
                     disabled={pending || !message.trim() || !name.trim()}
-                    className="border border-accent px-9 py-4 font-sans text-[0.68rem] uppercase tracking-[0.3em] text-accent transition-colors duration-500 hover:bg-accent hover:text-paper disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-accent"
+                    className="border border-accent px-9 py-4 font-sans text-[0.66rem] font-medium uppercase tracking-[0.3em] text-accent transition-colors duration-500 hover:bg-accent hover:text-paper disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-accent"
                   >
                     {pending ? t.sending : t.sign}
                   </button>
@@ -104,12 +104,15 @@ export function Guestbook({
           <div className="columns-1 gap-5 sm:columns-2">
             {entries.map((e, i) => (
               <Reveal key={i} delay={(i % 4) * 0.08} className="mb-5 break-inside-avoid">
-                <figure className="relative border border-line bg-paper px-7 pt-9 pb-7">
-                  <span className="absolute top-1 left-5 font-serif text-5xl leading-none text-gold/60">“</span>
+                <figure className="relative rounded-t-[2.5rem] border border-line bg-paper px-7 pt-10 pb-7">
+                  <span className="absolute top-2 left-1/2 -translate-x-1/2 font-serif text-5xl leading-none text-gold/70">“</span>
                   <blockquote className="font-serif text-[1.1rem] leading-relaxed text-ink-soft italic">
                     {frenchSpacing(e.message)}
                   </blockquote>
-                  <figcaption className="mt-4 font-script text-2xl text-gold-deep">{e.author}</figcaption>
+                  <figcaption className="mt-5 flex items-center gap-3 font-sans text-[0.66rem] font-medium tracking-[0.24em] text-gold-deep uppercase">
+                    <span className="h-px w-6 bg-gold/60" aria-hidden />
+                    {e.author}
+                  </figcaption>
                 </figure>
               </Reveal>
             ))}
