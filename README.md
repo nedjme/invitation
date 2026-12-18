@@ -83,10 +83,9 @@ every invitation link and link preview.
   RSVP deadline / close replies, extra questions, accent colour & paper,
   countdown, guestbook, optional music.
 - **Photos →** an optional gallery of your own photographs, shown on the
-  invitation as prints scattered on a table: guests can push them around
-  (sideways on phones, so the page still scrolls), they catch a glare as they
-  move, and a tap lifts one up to look at closely. It stays hidden until you
-  add one. Images
+  invitation as prints clipped to the gold thread (the first five; three on
+  phones); a tap lifts one up to look at closely, and from there the guest can
+  swipe through all of them. The chapter stays hidden until you add one. Images
   are resized in the browser, stored in a private Supabase Storage bucket
   (`wedding-photos`, created automatically on the first upload) and served to
   guests through links that expire after a day. Up to 12 photos.
@@ -105,11 +104,13 @@ src/
     admin/actions.ts      all admin mutations (each re-checks admin rights)
     admin/export/[kind]/  CSV exports
     opengraph-image.tsx   generic link-preview image (no guest data)
-  components/invitation/  envelope-intro (the 3D envelope), sections, gallery (prints on a table),
-                          RSVP, seal-reply (sealing the reply), countdown, guestbook, finale
+  components/invitation/  envelope-intro (the 3D envelope), stage (the chapters, one screen each),
+                          gallery (the photo lightbox), RSVP, seal-reply (sealing the reply),
+                          countdown, guestbook, finale
+  components/threads/     the gold threads: one canvas, drawn in 3D perspective
   components/brand/       the N × A emblem (static, animated, tilt) and the wax seal
   components/audio/       sound provider + on/off & volume control
-  components/fx/          canvas particles, gold leaf, letter-by-letter text, daylight
+  components/fx/          canvas particles, gold leaf, letter-by-letter text, the landing page's light
   lib/fx/                 the phone's tilt (one shared listener) and haptics
   lib/brand/emblem.ts     the emblem's geometry (single source for every version)
   lib/audio/              Web Audio engine (original score + effects) & file manifest
@@ -159,26 +160,34 @@ built from [`src/lib/brand/emblem.ts`](src/lib/brand/emblem.ts);
 embossed, embossed on olive, monochrome (walnut, ivory, black) and the favicon
 (also copied to `src/app/icon.svg`).
 
-**The opening.** A deep forest-green envelope drifts down out of the dark,
-addressed to the guest in brass foil. Touching it turns it over (and unlocks
-sound). The guest then presses and holds the wax seal: a gold ring fills, the
-wax warms and trembles, cracks run through it and it splits with chips of wax
-and a breath of gold dust (and a small vibration on Android). The flap swings
+**The opening.** Gold threads fly in out of the dark, swing round through
+depth and braid themselves into the edge of an envelope; the deep
+forest-green paper, addressed to the guest in brass foil, appears inside them.
+The envelope is tied with one more gold thread: the guest pulls it (drag the
+brass charm, or just tap; this also unlocks sound) and it slides off. From
+there everything happens by itself: the envelope turns over, the flap swings
 open onto a zellige liner, the letter is drawn out with the emblem engraving
-itself in gold, the envelope falls away and the letter unfolds. "Discover your
-invitation" steps into it, onto the ivory page. It is built with CSS 3D (no
-WebGL). The light follows the pointer on desktop and the phone's own tilt on
-mobile (iPhones ask permission on the first tap), so the foil name, the brass
-frame, the emblem and the wax catch it as the envelope moves. If nobody
-touches it, it turns over by itself; returning guests (same browser session) go straight to the invitation,
-*Skip* is always there, and with *reduce motion* the open letter is shown
-directly.
+itself in gold, the envelope falls away and the letter unfolds while the
+threads orbit it. "Discover your invitation" steps into it. It is built with
+CSS 3D (no WebGL). The light follows the pointer on desktop and the phone's own
+tilt on mobile (iPhones ask permission on the first tap). Returning guests
+(same browser session) go straight to the invitation, *Skip* is always there,
+and with *reduce motion* the open letter is shown directly.
 
-**Daylight.** Across the whole invitation, a patch of sunlight falls through a
-mashrabiya and lays its soft star-lattice shadow on the page. As the guest
-scrolls it travels from right to left and its shadow lengthens, and the light
-warms from morning to golden hour to dusk by the last section. It only moves
-by transform and opacity, so scrolling stays smooth.
+**The story.** The invitation is told in chapters, one screen each, with no
+scrolling: a cover, *A letter for you*, *Our moments* (only with photos),
+*The day*, *The ceremony*, *The evening*, *Your answer* and, if it is on, the
+guestbook. The guest moves on with the button at the bottom (it names the next
+chapter), a swipe, the arrow keys or one flick of the wheel or trackpad; the
+dots jump to any chapter. Each time, the same gold threads leave the shape
+they were in, swing out through depth and re-form around the new scene: the
+emblem's eight-pointed star on the cover, a braided frame around the letter,
+the line the photographs hang from, two linked rings around the date, a
+Moorish horseshoe arch around the ceremony, a crescent moon and stars over the
+evening, and an infinity knot over the reply. The scenery changes with them
+(ivory, linen, olive at dusk, a night sky). The threads are one canvas drawn in
+perspective, in [`src/components/threads/field.tsx`](src/components/threads/field.tsx);
+with *reduce motion* they are drawn still and the chapters simply fade.
 
 **Sealing the reply.** When a guest says yes, their reply card slides into a
 green envelope, the flap folds shut, and they press the wax seal onto it
@@ -202,11 +211,12 @@ from Pixabay under the Pixabay Content License (free on a website, no credit
 needed); Pixabay labels most of them as AI-generated. Once you've chosen,
 delete the files you don't use.
 
-**Effects** (envelope turning, pressing and breaking the seal, paper, chimes,
-the "yes" bloom, stamping the reply, the envelope flying off)
+**Effects** (the thread untied, the envelope turning, paper, chimes, turning
+to the next chapter, the "yes" bloom, stamping the reply, the envelope flying
+off)
 are synthesised with Web Audio and timed to the animation. Nothing plays until
 the guest's first tap; the on/off and volume control (music and effects
-separately) sits bottom-left and is remembered for the browser session. To
+separately) sits in a corner and is remembered for the browser session. To
 replace an effect with a recording, put the file in `public/audio/sfx/` and
 list it in [`src/lib/audio/manifest.ts`](src/lib/audio/manifest.ts).
 

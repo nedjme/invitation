@@ -282,16 +282,11 @@ export class AudioEngine {
         this.air(t, 0.7, 900, 2600, 0.07);
         this.paper(t + 0.12);
         break;
-      case "seal":
-        // the seal giving way: a dry crack, a low knock, a bright ring
-        this.crack(t);
-        this.doum(t + 0.02, 0.28);
-        [1174.66, 1760].forEach((f, i) => this.chime(t + 0.08 + i * 0.07, f, 0.06, 3.5));
-        break;
-      case "press":
-        // a thumb settling on warm wax: a low, muffled give
-        this.air(t, 0.9, 180, 420, 0.05);
-        this.swell(t, 1.1, 0.02);
+      case "untie":
+        // silk sliding free: a quick bright hiss and a soft high note
+        this.air(t, 0.55, 2400, 6200, 0.06);
+        this.paper(t + 0.05);
+        this.chime(t + 0.1, 1567.98, 0.04, 2.5);
         break;
       case "stamp":
         // the seal pressed home: a soft thud, a squeeze of wax, a bright ring
@@ -511,26 +506,6 @@ export class AudioEngine {
       o.start(at);
       o.stop(at + dur + 0.1);
     });
-  }
-
-  private crack(at: number) {
-    const c = this.ctx;
-    const n = c.createBufferSource();
-    n.buffer = this.noise;
-    const hp = c.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = 900;
-    const g = c.createGain();
-    g.gain.setValueAtTime(0, at);
-    // two or three splinters, very close together
-    [0, 0.018, 0.041].forEach((d, i) => {
-      g.gain.linearRampToValueAtTime(0.32 - i * 0.08, at + d + 0.002);
-      g.gain.exponentialRampToValueAtTime(0.004, at + d + 0.016);
-    });
-    g.gain.linearRampToValueAtTime(0, at + 0.12);
-    n.connect(hp).connect(g).connect(this.sfxBus);
-    n.start(at, Math.random());
-    n.stop(at + 0.14);
   }
 
   private paper(at: number) {

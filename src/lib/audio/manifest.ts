@@ -5,8 +5,7 @@
  *
  *   ambience  the envelope arriving                                ~3 s
  *   flip      the envelope turning over                            ~0.8 s
- *   press     a thumb pressing the warm wax (hold to break)        ~1 s
- *   seal      the brass seal breaking                              ~1.5 s
+ *   untie     the gold thread slipping off the envelope            ~0.6 s
  *   unfold    the letter unfolding                                 ~1.5 s
  *   lines     golden geometric lines being drawn                   ~2.5 s
  *   emblem    the N × A emblem completing                          ~2 s
@@ -20,6 +19,6 @@
  * Background music is chosen in Admin → Settings → Sound & music (the
  * recorded tracks are listed in ./tracks.ts).
  */
-export type Sfx = "ambience" | "lines" | "emblem" | "reveal" | "paper" | "accept" | "confirm" | "flip" | "seal" | "unfold" | "press" | "stamp" | "whoosh";
+export type Sfx = "ambience" | "lines" | "emblem" | "reveal" | "paper" | "accept" | "confirm" | "flip" | "unfold" | "untie" | "stamp" | "whoosh";
 
 export const SFX_FILES: Partial<Record<Sfx, string>> = {};

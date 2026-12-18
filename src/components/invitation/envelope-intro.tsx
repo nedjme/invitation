@@ -3,14 +3,12 @@
 import {
   animate,
   motion,
-  useAnimationFrame,
+  type MotionValue,
   useMotionTemplate,
   useMotionValue,
   useReducedMotion,
   useSpring,
   useTransform,
-  type AnimationPlaybackControls,
-  type MotionValue,
 } from "framer-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { detailFor, emblemSvg } from "@/lib/brand/emblem";
@@ -23,26 +21,28 @@ import type { Lang } from "@/lib/types";
 import { useSound } from "../audio/sound";
 import { AnimatedEmblem } from "../brand/animated-emblem";
 import { Emblem } from "../brand/emblem";
-import { SealFace } from "../brand/wax-seal";
 import { Particles } from "../fx/particles";
 import { Zellige } from "../ornaments";
+import { threads } from "../threads/field";
 
 /*
- * The opening: a real envelope in deep forest-green paper drifts down out of
- * the dark. Touch it and it turns over; break the brass seal and the flap
- * swings open, the letter is drawn out, the envelope falls away and the letter
- * unfolds in front of you. "Discover your invitation" then steps into it.
- *
- * Built from layered planes and CSS 3D transforms (no WebGL). The light
- * follows the pointer on desktop and the phone's own tilt on mobile, so the
- * foil, the brass frame and the wax catch it as the envelope moves. The seal
- * is broken by pressing and holding it.
+ * The opening: gold threads fly in out of the dark, whirl, and braid
+ * themselves into the edge of an envelope in deep forest-green paper, which
+ * then appears inside them. The envelope is tied with a gold thread: one pull
+ * on it (or a tap anywhere) and the thread slides off; from there everything
+ * happens by itself. It turns over, the flap swings open, the letter is drawn
+ * out, the envelope falls away and the letter unfolds in front of you, while
+ * the threads orbit it. "Discover your invitation" then steps into it.
+ * Built
+ * from layered planes and CSS 3D transforms (no WebGL). The light follows the
+ * pointer on desktop and the phone's own tilt on mobile, so the foil, the
+ * brass frame, the emblem and the thread catch it as the envelope moves.
  */
 
 const SILK = [0.22, 1, 0.36, 1] as const;
 const HINGE = [0.65, 0, 0.35, 1] as const;
 const RATIO = 1.42; // envelope width : height
-const HOLD = 1.05; // seconds of pressing to break the seal
+const PULL = 0.2; // share of the envelope's width the thread must be pulled
 const FLAP_DEPTH = 0.56; // flap height, as a share of the envelope's height
 const FLAP = "M0 0 H300 V4 C 262 48, 182 82, 150 112 C 118 82, 38 48, 0 4 Z";
 const flapMask = (d: string) => {
@@ -53,7 +53,7 @@ const flapMask = (d: string) => {
 };
 const FLAP_MASK = flapMask(FLAP);
 
-type Phase = "arrive" | "front" | "flipping" | "back" | "opening" | "letter" | "entering";
+type Phase = "arrive" | "front" | "untying" | "flipping" | "back" | "opening" | "letter" | "entering";
 
 function splitName(full: string, first: string): [string, string] {
   return [first, full.trim().slice(first.length).trim()];
@@ -85,8 +85,8 @@ export function EnvelopeIntro({
   recipient: string;
   /** First real interaction (counts the invitation as opened). */
   onBegin: () => void;
-  /** The invitation underneath should mount now. */
-  onReveal: () => void;
+  /** The invitation underneath should mount now (opened: the guest saw the letter). */
+  onReveal: (opened: boolean) => void;
   onDone: () => void;
 }) {
   const reduce = !!useReducedMotion();
@@ -113,9 +113,7 @@ export function EnvelopeIntro({
     setPhaseState(p);
   };
   const [side, setSide] = useState<"front" | "back">(reduce ? "back" : "front");
-  const [sealBroken, setSealBroken] = useState(reduce);
-  const [cracked, setCracked] = useState(reduce);
-  const [nudge, setNudge] = useState(0);
+  const [tied, setTied] = useState(!reduce);
   const [letterOut, setLetterOut] = useState(reduce);
   const [emblemOn, setEmblemOn] = useState(reduce);
   const interacted = useRef(false);
@@ -137,7 +135,10 @@ export function EnvelopeIntro({
   // tilt toward the pointer (desktop) or a slow drift (touch)
   const px = useMotionValue(0);
   const py = useMotionValue(0);
-  const tiltAmt = useMotionValue(reduce ? 0 : 1);
+  // no tilt while the threads hold the envelope's edge: they are drawn flat
+  const tiltAmt = useMotionValue(0);
+  // the cord around the envelope, once the threads hand it over
+  const cordO = useMotionValue(0);
   const rx = useSpring(
     useTransform(() => -py.get() * 10 * tiltAmt.get()),
     { stiffness: 50, damping: 14 },
@@ -151,9 +152,12 @@ export function EnvelopeIntro({
   const sheen = useMotionTemplate`radial-gradient(90% 75% at ${lx}% ${ly}%, rgba(255,238,200,.26), rgba(255,238,200,0) 62%)`;
   const glint = useMotionTemplate`linear-gradient(${useTransform(ry, [-13, 13], [95, 140])}deg, transparent 30%, rgba(255,246,220,.55) 48%, transparent 66%)`;
 
-  // hold to break the seal
-  const holdP = useMotionValue(0);
-  const hold = useRef<{ anim: AnimationPlaybackControls | null; at: number }>({ anim: null, at: 0 });
+  // the gold thread: how far its tail has been pulled, and how much has slid off
+  const tailX = useMotionValue(0);
+  const tailY = useMotionValue(0);
+  const sway = useMotionValue(0);
+  const unravel = useMotionValue(0);
+  const knotS = useMotionValue(1);
 
   const flapT = useMotionTemplate`perspective(1400px) rotateX(${flapX}deg)`;
   const flapOut = useTransform(flapX, (v) => (v < 90 ? 1 : 0));
@@ -214,7 +218,7 @@ export function EnvelopeIntro({
   const flip = useCallback(
     async (byGuest: boolean) => {
       const p = phaseRef.current;
-      if (p !== "front" && p !== "arrive") return;
+      if (p !== "front" && p !== "arrive" && p !== "untying") return;
       if (byGuest) interact();
       setPhase("flipping");
       soundRef.current.play("flip");
@@ -228,25 +232,60 @@ export function EnvelopeIntro({
     [interact, flipY],
   );
 
+  // the threads: in from the dark, a whirl, then the envelope's edge
+  const geo = useRef({ W, H, vw, vh, fit, LW, LH });
+  geo.current = { W, H, vw, vh, fit, LW, LH };
+  const edge = () => {
+    const g = geo.current;
+    return { x: g.vw / 2 - g.W / 2, y: g.vh / 2 - g.H / 2, w: g.W, h: g.H };
+  };
+  const orbit = () => {
+    const g = geo.current;
+    const w = g.LW * g.fit;
+    const h = 2 * g.LH * g.fit;
+    return { x: g.vw / 2 - w / 2, y: g.vh / 2 - h / 2, w, h };
+  };
+  useEffect(() => {
+    threads.tone("dark");
+    if (reduce) {
+      threads.form({ kind: "halo", rect: orbit() });
+      threads.fade(1);
+      return;
+    }
+    threads.form({ kind: "vortex" });
+    threads.fade(1, 1.6);
+    later(1.5, () => phaseRef.current === "arrive" && threads.form({ kind: "envelope", rect: edge(), rot: -2.5 }));
+    later(4.3, () => {
+      if (phaseRef.current !== "arrive") return;
+      // the threads become the envelope's own cord, which can move with it
+      void animate(cordO, 1, { duration: 0.7 });
+      threads.fade(0, 0.9);
+      void animate(tiltAmt, 1, { duration: 1.6, delay: 0.5 });
+      setPhase("front");
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduce]);
+
+  // the envelope's edge moves with the screen
+  useEffect(() => {
+    if (phaseRef.current === "arrive") threads.form({ kind: "envelope", rect: edge(), rot: -2.5 });
+    else if (phaseRef.current === "letter") threads.form({ kind: "halo", rect: orbit() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [W, H, vw, vh]);
+
   useEffect(() => {
     if (reduce) return;
-    later(1.9, () => phaseRef.current === "arrive" && setPhase("front"));
-    // if nobody touches it, it turns over by itself (silently)
-    later(5.2, () => void flip(false));
+    // the loose end of the thread stirs, asking to be pulled
+    const a = animate(sway, [0, 5, -3, 0], { duration: 3.2, repeat: Infinity, repeatDelay: 1.2, ease: "easeInOut", delay: 2.4 });
+    return () => a.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduce]);
 
   const open = useCallback(async () => {
     if (phaseRef.current !== "back") return;
-    interact();
     setPhase("opening");
     const s = soundRef.current;
-    s.play("seal");
-    buzz([12, 36, 26]);
-    setCracked(true);
-    await wait(reduce ? 0 : 0.22);
-    setSealBroken(true);
-    await wait(0.3);
+    await wait(0.25);
     s.play("paper");
     void animate(flapX, 180, { duration: 1.2, ease: HINGE });
     await wait(1.05);
@@ -270,30 +309,41 @@ export function EnvelopeIntro({
     await animate(coverX, 180, { duration: 1.5, ease: HINGE });
     setPhase("letter");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interact, H, LH, LT, fit, vh, reduce]);
+  }, [H, LH, LT, fit, vh]);
 
-  // ── press and hold the seal ───────────────────────────────────────────
-  const holdStart = (e: React.PointerEvent) => {
-    if (phaseRef.current !== "back" || (e.pointerType === "mouse" && e.button !== 0)) return;
+  // ── pull the thread: it slides off, and the rest unfolds by itself ────
+  const untie = useCallback(async () => {
+    const p = phaseRef.current;
+    if (p !== "front" && p !== "arrive") return;
     interact();
-    hold.current.at = performance.now();
-    hold.current.anim?.stop();
-    soundRef.current.play("press");
-    buzz(8);
-    const left = HOLD * (1 - holdP.get());
-    const anim = animate(holdP, 1, { duration: left, ease: "linear" });
-    hold.current.anim = anim;
-    anim.then(() => {
-      if (hold.current.anim === anim && phaseRef.current === "back") void open();
-    });
-  };
-  const holdEnd = () => {
-    if (!hold.current.anim || phaseRef.current !== "back") return;
-    hold.current.anim.stop();
-    hold.current.anim = null;
-    // a quick tap: show how it works
-    if (performance.now() - hold.current.at < 280) setNudge((n) => n + 1);
-    animate(holdP, 0, { duration: 0.45, ease: SILK });
+    const early = p === "arrive";
+    setPhase("untying");
+    sway.stop();
+    sway.set(0);
+    // the cord lifts off the envelope as threads again, and they take flight
+    void animate(tiltAmt, 0, { duration: 0.3 });
+    void animate(cordO, 0, { duration: 0.45 });
+    threads.fade(1, early ? 0.3 : 0.45);
+    later(early ? 0.1 : 0.4, () => threads.form({ kind: "halo", rect: orbit() }));
+    soundRef.current.play("untie");
+    buzz(10);
+    void animate(knotS, 0, { duration: 0.35, ease: "easeIn" });
+    void animate(tailX, tailX.get() + W * 0.55, { duration: 0.9, ease: [0.5, 0, 0.9, 0.5] });
+    void animate(tailY, tailY.get() + vh * 0.55, { duration: 0.9, ease: [0.5, 0, 0.9, 0.5] });
+    await animate(unravel, 1, { duration: 0.85, ease: [0.55, 0, 0.75, 0.6] });
+    setTied(false);
+    await flip(false);
+    await open();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interact, flip, open, W, vh]);
+
+  const pullEnd = () => {
+    if (phaseRef.current !== "front" && phaseRef.current !== "arrive") return;
+    if (Math.hypot(tailX.get(), tailY.get()) > W * PULL) void untie();
+    else {
+      void animate(tailX, 0, { type: "spring", stiffness: 300, damping: 18 });
+      void animate(tailY, 0, { type: "spring", stiffness: 300, damping: 18 });
+    }
   };
 
   const enter = useCallback(async () => {
@@ -301,7 +351,7 @@ export function EnvelopeIntro({
     interact();
     soundRef.current.play("reveal");
     setPhase("entering");
-    onReveal();
+    onReveal(true);
     if (reduce) {
       await animate(sceneO, 0, { duration: 0.5 });
       onDone();
@@ -317,7 +367,7 @@ export function EnvelopeIntro({
   const skip = useCallback(async () => {
     interact();
     setPhase("entering");
-    onReveal();
+    onReveal(false);
     await animate(sceneO, 0, { duration: 0.7 });
     onDone();
   }, [interact, onReveal, onDone, sceneO]);
@@ -329,8 +379,8 @@ export function EnvelopeIntro({
   const dateLine = `${longDate.charAt(0).toUpperCase()}${longDate.slice(1)} · ${formatTime(view.time, lang)}`;
   const fs = LW / 24; // the letter's type is set in em of this
 
-  const floating = phase === "arrive" || phase === "front" || phase === "back";
-  const hint = phase === "front" || phase === "arrive" ? t.touchEnvelope : phase === "back" ? t.holdSeal : null;
+  const floating = phase === "front" || phase === "back";
+  const hint = phase === "front" ? t.pullThread : null;
 
   return (
     <motion.div
@@ -358,15 +408,15 @@ export function EnvelopeIntro({
       />
 
       <div className="absolute inset-0 flex items-center justify-center" style={{ perspective: 1600 }}>
-        {/* arrival: drifting down out of the dark */}
+        {/* arrival: the paper appears inside the edge the threads have drawn */}
         <motion.div
-          initial={reduce ? false : { opacity: 0, y: -vh * 0.28, rotateZ: -9, rotateX: 34, scale: 0.92 }}
+          initial={reduce ? false : { opacity: 0, rotateZ: -2.5, scale: 0.985, filter: "blur(4px)" }}
           animate={
             phase === "letter" || phase === "entering" || letterOut
-              ? { opacity: 1, y: 0, rotateZ: 0, rotateX: 0, scale: 1 }
-              : { opacity: 1, y: 0, rotateZ: -2.5, rotateX: 0, scale: 1 }
+              ? { opacity: 1, rotateZ: 0, scale: 1, filter: "blur(0px)" }
+              : { opacity: 1, rotateZ: -2.5, scale: 1, filter: "blur(0px)" }
           }
-          transition={{ duration: letterOut ? 1.4 : 2.2, ease: SILK }}
+          transition={letterOut ? { duration: 1.4, ease: SILK } : { duration: 1.4, delay: 2.7, ease: "easeOut" }}
           style={{ transformPerspective: 1600 }}
         >
           <motion.div
@@ -384,8 +434,8 @@ export function EnvelopeIntro({
                 {side === "front" ? (
                   <button
                     type="button"
-                    onClick={() => void flip(true)}
-                    aria-label={t.touchEnvelope}
+                    onClick={() => void untie()}
+                    aria-label={t.pullThread}
                     className="paper-forest absolute inset-0 cursor-pointer overflow-hidden rounded-[3px] outline-none"
                     style={{
                       boxShadow:
@@ -416,23 +466,12 @@ export function EnvelopeIntro({
                     </span>
                     <motion.span aria-hidden className="absolute inset-0 mix-blend-soft-light" style={{ background: sheen }} />
                   </button>
-                ) : (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    aria-label={t.breakSeal}
-                    onPointerDown={reduce ? undefined : holdStart}
-                    onPointerUp={holdEnd}
-                    onPointerLeave={holdEnd}
-                    onPointerCancel={holdEnd}
-                    onClick={() => {
-                      requestTilt();
-                      if (reduce) void open();
-                    }}
-                    onContextMenu={(e) => e.preventDefault()}
-                    onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && void open()}
-                    className={`absolute inset-0 touch-none outline-none [-webkit-touch-callout:none] ${phase === "back" ? "cursor-pointer" : ""}`}
-                  >
+                ) : null}
+                {side === "front" && !reduce ? (
+                  <Cord W={W} H={H} opacity={cordO} />
+                ) : null}
+                {side === "front" ? null : (
+                  <div className="absolute inset-0">
                     {/* inside of the envelope */}
                     <motion.div
                       className="paper-forest absolute inset-0 rounded-[3px]"
@@ -576,22 +615,42 @@ export function EnvelopeIntro({
                       <motion.div aria-hidden className="pointer-events-none absolute inset-0 bg-black" style={{ ...FLAP_MASK, opacity: flapShade }} />
                     </motion.div>
 
-                    {/* the seal, at the flap's point */}
-                    <div
-                      className="absolute z-[6] -translate-x-1/2 -translate-y-1/2"
-                      style={{ left: W / 2, top: H * FLAP_DEPTH - W * 0.01 }}
-                    >
-                      <Seal
-                        size={Math.round(W * 0.23)}
-                        broken={sealBroken}
-                        cracked={cracked}
-                        waiting={phase === "back"}
-                        reduce={reduce}
-                        hold={holdP}
-                        nudge={nudge}
-                      />
-                    </div>
+                    {/* the brass button the thread was wound around, at the flap's point */}
+                    <motion.div
+                      aria-hidden
+                      className="absolute z-[6] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                      style={{
+                        left: W / 2,
+                        top: H * FLAP_DEPTH - W * 0.012,
+                        width: W * 0.05,
+                        height: W * 0.05,
+                        y: shellY,
+                        opacity: shellO,
+                        background: "radial-gradient(circle at 35% 30%, #f3e1b0, #c5a66d 45%, #7d6033 100%)",
+                        boxShadow: "0 2px 3px rgba(0,0,0,.45), inset 0 -1px 1px rgba(0,0,0,.3)",
+                      }}
+                    />
                   </div>
+                )}
+                {tied && (
+                  <Thread
+                    W={W}
+                    H={H}
+                    tailX={tailX}
+                    tailY={tailY}
+                    sway={sway}
+                    unravel={unravel}
+                    knotS={knotS}
+                    label={t.pullThread}
+                    onPullStart={() => {
+                      sway.stop();
+                      sway.set(0);
+                      interact();
+                    }}
+                    onPull={() => Math.hypot(tailX.get(), tailY.get()) > W * PULL * 1.6 && void untie()}
+                    onPullEnd={pullEnd}
+                    onTap={() => void untie()}
+                  />
                 )}
               </motion.div>
             </motion.div>
@@ -602,11 +661,11 @@ export function EnvelopeIntro({
       {/* prompts */}
       <div className="pointer-events-none absolute inset-x-0 bottom-[max(9%,calc(env(safe-area-inset-bottom)+3.5rem))] flex justify-center">
         <motion.p
-          key={`${hint ?? "none"}-${nudge}`}
+          key={hint ?? "none"}
           className="font-serif text-[1.25rem] font-light text-[#f2e8cf]/85 italic"
           initial={{ opacity: 0, y: 6 }}
-          animate={nudge && phase === "back" ? { opacity: 1, y: 0, scale: [1, 1.06, 1] } : { opacity: hint ? 1 : 0, y: 0 }}
-          transition={{ duration: nudge && phase === "back" ? 0.6 : 1, delay: phase === "arrive" ? 1.6 : nudge ? 0 : 0.3 }}
+          animate={{ opacity: hint ? 1 : 0, y: 0 }}
+          transition={{ duration: 1, delay: 0.4 }}
         >
           {hint}
         </motion.p>
@@ -662,216 +721,161 @@ function Fold({ clip, shade, shadow }: { clip: string; shade: string; shadow: st
 
 /* ── The seal: antique brass wax, the emblem pressed into it ───────────── */
 
-const HALVES = {
-  l: "polygon(0 0, 53% 0, 47% 21%, 56% 39%, 46% 58%, 55% 79%, 49% 100%, 0 100%)",
-  r: "polygon(53% 0, 100% 0, 100% 100%, 49% 100%, 55% 79%, 46% 58%, 56% 39%, 47% 21%)",
-};
+/* ── The gold thread tied around the envelope ──────────────────────────── */
 
-/** Fine cracks that run through the wax the instant before it gives. */
-const CRACKS = [
-  "M53 2 L47 21 L56 39 L46 58 L55 79 L49 98",
-  "M56 39 L70 33 L84 36",
-  "M46 58 L30 64 L17 61",
-  "M55 79 L67 86",
-  "M47 21 L36 15",
-];
-
-// wax chips and gold dust, fixed so they never change between renders
-const rand = (i: number, k: number) => {
-  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-};
-const CHIPS = Array.from({ length: 9 }, (_, i) => ({
-  x: (rand(i, 1) - 0.5) * 1.6,
-  up: 0.25 + rand(i, 2) * 0.45,
-  fall: 2.2 + rand(i, 3) * 1.6,
-  r: (rand(i, 4) - 0.5) * 540,
-  s: 0.07 + rand(i, 5) * 0.08,
-  d: rand(i, 6) * 0.08,
-}));
-const DUST = Array.from({ length: 26 }, (_, i) => {
-  const a = (i / 26) * Math.PI * 2 + rand(i, 7) * 0.4;
-  const d = 0.55 + rand(i, 8) * 0.9;
-  return { x: Math.cos(a) * d, y: Math.sin(a) * d - 0.15, s: 2 + rand(i, 9) * 3, t: 0.8 + rand(i, 10) * 0.9 };
-});
-
-function Seal({
-  size,
-  broken,
-  cracked,
-  waiting,
-  reduce,
-  hold,
-  nudge,
+function Thread({
+  W,
+  H,
+  tailX,
+  tailY,
+  sway,
+  unravel,
+  knotS,
+  label,
+  onPullStart,
+  onPull,
+  onPullEnd,
+  onTap,
 }: {
-  size: number;
-  broken: boolean;
-  cracked: boolean;
-  waiting: boolean;
-  reduce: boolean;
-  /** 0…1 while the guest presses the seal. */
-  hold: MotionValue<number>;
-  /** Bumps on a quick tap: the seal wobbles to say "hold me". */
-  nudge: number;
+  W: number;
+  H: number;
+  tailX: MotionValue<number>;
+  tailY: MotionValue<number>;
+  sway: MotionValue<number>;
+  unravel: MotionValue<number>;
+  knotS: MotionValue<number>;
+  label: string;
+  onPullStart: () => void;
+  onPull: () => void;
+  onPullEnd: () => void;
+  onTap: () => void;
 }) {
-  // the wax warms, presses down and starts to tremble as the guest holds it
-  const jitter = useMotionValue(0);
-  useAnimationFrame((t) => {
-    const p = hold.get();
-    jitter.set(p > 0.02 && !broken ? Math.sin(t / 22) * p * p * 1.6 : 0);
+  const x = W * 0.74; // where the thread runs around the envelope
+  const yk = H * 0.64; // the knot
+  const hx = x + W * 0.075; // the charm at the end of the loose tail, at rest
+  const hy = H * 1.1;
+
+  // pulling draws the knot (and the strands with it) toward the hand
+  const kx = useTransform(() => x + tailX.get() * 0.16);
+  const ky = useTransform(() => yk + tailY.get() * 0.1);
+  const strand = (dx: number) =>
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    useTransform(() => {
+      const k = kx.get() + dx;
+      const j = ky.get();
+      return `M${x + dx} -3 Q${(x + dx + k) / 2} ${j * 0.5} ${k} ${j} Q${(x + dx + k) / 2} ${(j + H) / 2} ${x + dx} ${H + 3}`;
+    });
+  const s1 = strand(-1.3);
+  const s2 = strand(1.3);
+  const tail = useTransform(() => {
+    const k = kx.get();
+    const j = ky.get();
+    const ex = hx + tailX.get() + sway.get();
+    const ey = hy + tailY.get();
+    return `M${k} ${j} C${k + W * 0.02} ${j + H * 0.14}, ${ex - W * 0.04} ${ey - H * 0.16}, ${ex} ${ey}`;
   });
-  const press = useTransform(hold, [0, 1], [1, 0.94]);
-  const heat = useTransform(hold, (p) => `brightness(${1 + p * 0.22}) saturate(${1 + p * 0.35})`);
-  const glow = useTransform(hold, [0, 1], [0, 1]);
-  const ring = useTransform(hold, [0, 0.02, 1], [0, 1, 1]);
+  const shortTail = useTransform(() => {
+    const k = kx.get();
+    const j = ky.get();
+    return `M${k} ${j} C${k - W * 0.01} ${j + H * 0.08}, ${k - W * 0.05} ${j + H * 0.12}, ${k - W * 0.035} ${j + H * 0.2}`;
+  });
+  const len = useTransform(unravel, (u) => 1 - u);
+  const tailFade = useTransform(unravel, [0, 0.7, 1], [1, 1, 0]);
+  const knotT = useTransform(() => `translate(${kx.get()} ${ky.get()}) scale(${knotS.get()})`);
+  const charmX = useTransform(() => tailX.get() + sway.get());
 
-  const half = (s: "l" | "r") => (
-    <motion.div
-      className="absolute inset-0"
-      style={{ clipPath: HALVES[s] }}
-      initial={false}
-      animate={
-        broken
-          ? {
-              x: [0, s === "l" ? -size * 0.06 : size * 0.06, s === "l" ? -size * 0.5 : size * 0.45],
-              y: [0, -size * 0.04, size * 3.2],
-              rotate: [0, s === "l" ? -6 : 6, s === "l" ? -48 : 40],
-              opacity: [1, 1, 0],
-            }
-          : { x: 0, y: 0, rotate: 0, opacity: 1 }
-      }
-      transition={{ duration: 1.3, times: [0, 0.18, 1], ease: [0.45, 0, 0.85, 0.5] }}
-    >
-      <SealFace size={size} />
-    </motion.div>
-  );
-  if (reduce && broken) return null;
+  const gold = "url(#thread-gold)";
   return (
-    <div className="relative" style={{ width: size, height: size }}>
-      {/* warmth gathering under the thumb */}
-      <motion.span
+    <div className="pointer-events-none absolute inset-0 z-[9]">
+      <svg
         aria-hidden
-        className="pointer-events-none absolute -inset-[70%] rounded-full"
-        style={{
-          opacity: broken ? 0 : glow,
-          background: "radial-gradient(circle, rgba(255,214,140,.55), rgba(236,180,90,.18) 38%, transparent 66%)",
-        }}
-      />
-      {waiting && !reduce && (
-        <motion.span
-          aria-hidden
-          className="absolute inset-[-18%] rounded-full border border-[#ecd8a4]/60"
-          animate={{ scale: [0.85, 1.25], opacity: [0.7, 0] }}
-          transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut" }}
-        />
-      )}
-      {/* the hold ring fills as the seal is pressed */}
-      {!broken && (
-        <motion.svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute -inset-[26%] overflow-visible" style={{ opacity: ring }}>
-          <circle cx="50" cy="50" r="47" fill="none" stroke="#ecd8a4" strokeOpacity={0.18} strokeWidth={1.2} />
-          <motion.circle
-            cx="50"
-            cy="50"
-            r="47"
-            fill="none"
-            stroke="#f3e1b0"
-            strokeWidth={1.8}
-            strokeLinecap="round"
-            transform="rotate(-90 50 50)"
-            style={{ pathLength: hold, filter: "drop-shadow(0 0 3px rgba(255,226,160,.9))" }}
-          />
-        </motion.svg>
-      )}
-
-      <motion.div
-        key={nudge}
-        className="absolute inset-0"
-        animate={nudge && !broken ? { rotate: [0, -7, 6, -4, 2, 0] } : undefined}
-        transition={{ duration: 0.55, ease: "easeOut" }}
+        width={W}
+        height={H}
+        className="absolute inset-0 overflow-visible"
+        style={{ filter: "drop-shadow(0 1.5px 1px rgba(10,16,12,.55))" }}
       >
-        <motion.div
-          className="absolute inset-0"
+        <defs>
+          <linearGradient id="thread-gold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#8a6a35" />
+            <stop offset="0.3" stopColor="#e9d29b" />
+            <stop offset="0.55" stopColor="#b8955a" />
+            <stop offset="0.8" stopColor="#f3e1b0" />
+            <stop offset="1" stopColor="#8a6a35" />
+          </linearGradient>
+        </defs>
+        <g fill="none" strokeLinecap="round">
+          {/* two strands wound around the envelope, sliding off as it is pulled */}
+          <motion.path d={s1} stroke={gold} strokeWidth={1.25} style={{ pathLength: len, pathOffset: unravel }} />
+          <motion.path d={s2} stroke={gold} strokeWidth={1.25} style={{ pathLength: len, pathOffset: unravel }} />
+          {/* a twist of light along the silk */}
+          <motion.path d={s1} stroke="#fff5d8" strokeOpacity={0.55} strokeWidth={0.5} strokeDasharray="2.5 4.5" style={{ opacity: len }} />
+          {/* the loose ends */}
+          <motion.path d={shortTail} stroke={gold} strokeWidth={1.25} style={{ opacity: knotS }} />
+          <motion.path d={tail} stroke={gold} strokeWidth={1.35} style={{ opacity: tailFade }} />
+          {/* the knot: two small loops */}
+          <motion.g transform={knotT}>
+            <path d={`M0 0 C${-W * 0.05} ${-H * 0.1}, ${-W * 0.085} ${-H * 0.005}, 0 0`} stroke={gold} strokeWidth={1.25} />
+            <path d={`M0 0 C${W * 0.05} ${-H * 0.1}, ${W * 0.085} ${-H * 0.005}, 0 0`} stroke={gold} strokeWidth={1.25} />
+            <circle r={2.4} fill="#c5a66d" />
+          </motion.g>
+        </g>
+      </svg>
+      {/* the charm on the loose end: drag it (or tap anywhere) to untie */}
+      <motion.button
+        type="button"
+        aria-label={label}
+        className="pointer-events-auto absolute flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-full outline-none active:cursor-grabbing"
+        style={{ left: hx, top: hy, x: charmX, y: tailY, opacity: tailFade }}
+        drag
+        dragMomentum={false}
+        onPointerDown={onPullStart}
+        onDrag={onPull}
+        onDragEnd={onPullEnd}
+        onTap={onTap}
+      >
+        <span
+          className="relative block rounded-full"
           style={{
-            x: jitter,
-            scale: press,
-            filter: heat,
+            width: Math.max(14, W * 0.034),
+            height: Math.max(14, W * 0.034),
+            background: "radial-gradient(circle at 35% 30%, #f7e7bb, #c5a66d 48%, #6d5228 100%)",
+            boxShadow: "0 3px 5px rgba(0,0,0,.5), inset 0 -1px 1px rgba(0,0,0,.35)",
           }}
         >
-          <div
-            className="absolute inset-0"
-            style={{ filter: "drop-shadow(0 6px 7px rgba(0,0,0,.45)) drop-shadow(0 1px 1px rgba(0,0,0,.4))" }}
-          >
-            {half("l")}
-            {half("r")}
-          </div>
-          {/* the cracks race through the wax */}
-          {cracked && !broken && (
-            <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 overflow-visible">
-              {CRACKS.map((d, i) => (
-                <motion.path
-                  key={i}
-                  d={d}
-                  fill="none"
-                  stroke="#3d2b10"
-                  strokeWidth={i ? 0.9 : 1.4}
-                  strokeLinejoin="round"
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.16, delay: i ? 0.05 : 0, ease: "easeOut" }}
-                />
-              ))}
-            </svg>
-          )}
-        </motion.div>
-      </motion.div>
-
-      {/* chips of wax and a breath of gold dust */}
-      {broken && !reduce && (
-        <div aria-hidden className="pointer-events-none absolute inset-0">
-          {CHIPS.map((c, i) => (
-            <motion.span
-              key={`c${i}`}
-              className="absolute top-1/2 left-1/2"
-              style={{
-                width: size * c.s,
-                height: size * c.s * 0.8,
-                marginLeft: (-size * c.s) / 2,
-                marginTop: (-size * c.s) / 2,
-                background: "radial-gradient(circle at 35% 30%, #ecd9a6, #a98848 60%, #6d5228)",
-                clipPath: "polygon(10% 20%, 60% 0, 100% 35%, 85% 90%, 30% 100%, 0 60%)",
-              }}
-              initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-              animate={{
-                x: [0, c.x * size * 0.6, c.x * size],
-                y: [0, -c.up * size, c.fall * size],
-                rotate: c.r,
-                opacity: [1, 1, 0],
-              }}
-              transition={{ duration: 1.25, delay: c.d, times: [0, 0.22, 1], ease: [0.3, 0, 0.8, 0.6] }}
-            />
-          ))}
-          {DUST.map((d, i) => (
-            <motion.span
-              key={`d${i}`}
-              className="absolute top-1/2 left-1/2 rounded-full"
-              style={{
-                width: d.s,
-                height: d.s,
-                background: "#fff3cf",
-                boxShadow: "0 0 6px 2px rgba(255,214,140,.8)",
-              }}
-              initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
-              animate={{ x: d.x * size, y: [0, d.y * size, d.y * size + size * 0.35], opacity: [0, 1, 0], scale: [0.4, 1, 0.6] }}
-              transition={{ duration: d.t, ease: "easeOut", times: [0, 0.35, 1] }}
-            />
-          ))}
-        </div>
-      )}
+          <svg viewBox="0 0 20 20" className="absolute inset-[18%]" aria-hidden>
+            <g fill="none" stroke="#6d5228" strokeWidth={1.4} strokeOpacity={0.8}>
+              <rect x="5" y="5" width="10" height="10" />
+              <rect x="5" y="5" width="10" height="10" transform="rotate(45 10 10)" />
+            </g>
+          </svg>
+        </span>
+      </motion.button>
     </div>
   );
 }
 
 /** A streak of light across the foil emblem, masked to its exact shape. */
+/** The braided gold cord along the envelope's edge, which the threads became. */
+function Cord({ W, H, opacity }: { W: number; H: number; opacity: MotionValue<number> }) {
+  const P = 6;
+  return (
+    <motion.svg
+      aria-hidden
+      className="pointer-events-none absolute overflow-visible"
+      style={{ left: -P, top: -P, opacity }}
+      width={W + P * 2}
+      height={H + P * 2}
+    >
+      <g fill="none" transform={`translate(${P} ${P})`}>
+        <rect x={0.8} y={1.6} width={W} height={H} rx={4} stroke="rgba(0,0,0,.35)" strokeWidth={4.6} />
+        <rect width={W} height={H} rx={4} stroke="#b8955a" strokeWidth={4.4} />
+        <rect width={W} height={H} rx={4} stroke="#7d6033" strokeOpacity={0.55} strokeWidth={4.4} strokeDasharray="1.4 3.6" />
+        <rect width={W} height={H} rx={4} stroke="#f3e1b0" strokeOpacity={0.8} strokeWidth={1.1} strokeDasharray="3 2" />
+      </g>
+    </motion.svg>
+  );
+}
+
 function FoilGlint({ size }: { size: number }) {
   const mask = (() => {
     const svg = emblemSvg({ id: "glint", variant: "mono", color: "#000", detail: detailFor(size), pad: 6, title: "" });

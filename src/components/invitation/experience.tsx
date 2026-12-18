@@ -10,14 +10,11 @@ import { ACCENT_PRESETS, PAPER_PRESETS, normaliseAccent, normalisePaper } from "
 import type { Lang, PublicGuest } from "@/lib/types";
 import { SoundControl, SoundProvider } from "../audio/sound";
 import { GoldLeaf } from "../fx/gold-leaf";
-import { Daylight } from "../fx/light";
+import { ThreadField } from "../threads/field";
 import { LanguageToggle } from "./controls";
 import { FinalPage } from "./final-page";
-import { Guestbook } from "./guestbook";
-import { RsvpSection } from "./rsvp";
 import { SealReply } from "./seal-reply";
-import { Gallery } from "./gallery";
-import { Closing, DateSection, Evening, Hero, Letter, Programme, Venue } from "./sections";
+import { Stage } from "./stage";
 
 type Stage = "intro" | "revealing" | "open";
 
@@ -40,6 +37,9 @@ export function InvitationExperience({ token, guest, view }: Props) {
   const [leaf, setLeaf] = useState<{ key: number; x: number; y: number } | null>(null);
   const reduce = useReducedMotion();
   const [preview, setPreview] = useState(false);
+  // a guest coming out of the envelope has just seen the cover: start at the letter
+  const [fromEnvelope, setFromEnvelope] = useState(false);
+  const [tone, setTone] = useState<"light" | "dark">("light");
   const t = dictionaries[lang];
   const sessionKey = `invitation-opened:${token}`;
 
@@ -66,8 +66,8 @@ export function InvitationExperience({ token, guest, view }: Props) {
     void markOpened(token, new URLSearchParams(window.location.search).get("preview") === "1");
   }, [sessionKey, token]);
 
-  const handleReveal = useCallback(() => {
-    window.scrollTo(0, 0);
+  const handleReveal = useCallback((opened: boolean) => {
+    setFromEnvelope(opened);
     setStage("revealing");
   }, []);
 
@@ -84,6 +84,7 @@ export function InvitationExperience({ token, guest, view }: Props) {
   } as CSSProperties;
 
   const intro = stage !== "open";
+
 
   return (
     <MotionConfig reducedMotion="user">
@@ -102,10 +103,14 @@ export function InvitationExperience({ token, guest, view }: Props) {
         )}
 
         <div className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-[45] flex items-center gap-2 sm:right-6">
-          <LanguageToggle lang={lang} onChange={changeLang} tone={stage === "intro" ? "dark" : "light"} />
+          <LanguageToggle lang={lang} onChange={changeLang} tone={stage === "intro" ? "dark" : tone} />
         </div>
-        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[45] sm:left-6">
-          <SoundControl t={t} tone={stage === "intro" ? "dark" : "light"} />
+        <div
+          className={`fixed left-4 z-[45] sm:left-6 ${
+            stage === "intro" ? "bottom-[max(1rem,env(safe-area-inset-bottom))]" : "top-[max(1rem,env(safe-area-inset-top))]"
+          }`}
+        >
+          <SoundControl t={t} tone={stage === "intro" ? "dark" : tone} />
         </div>
 
         {preview && (
@@ -114,42 +119,27 @@ export function InvitationExperience({ token, guest, view }: Props) {
           </div>
         )}
 
-        {stage !== "intro" && <Daylight />}
+        {/* the gold threads, over everything from the first second to the last */}
+        <ThreadField still={!!reduce} />
 
         {stage !== "intro" && (
           <main>
-            <Hero view={view} t={t} lang={lang} greeting={guest.greetingName} play={stage === "open" || stage === "revealing"} />
-            <Letter view={view} t={t} lang={lang} greeting={guest.greetingName} />
-            <Gallery photos={view.photos} t={t} />
-            <DateSection view={view} t={t} lang={lang} icsUrl={`/invitation/${token}/calendar`} />
-            <Programme view={view} t={t} lang={lang} />
-            <Venue view={view} t={t} lang={lang} />
-            <Evening view={view} t={t} lang={lang} />
-            <RsvpSection
+            <Stage
+              view={view}
+              t={t}
+              lang={lang}
               token={token}
               guest={guest}
               rsvp={rsvp}
-              open={view.rsvpOpen}
-              deadline={view.rsvpDeadline}
-              questions={view.questions}
-              t={t}
-              lang={lang}
+              start={fromEnvelope ? "letter" : "cover"}
+              hush={!!sealing || finale}
+              onTone={setTone}
               onSubmitted={(r) => {
                 setRsvp(r);
                 if (r.status === "accepted" && !reduce) setSealing(r);
                 else setFinale(true);
               }}
             />
-            {view.guestbookEnabled && (
-              <Guestbook
-                token={token}
-                defaultName={guest.greetingName}
-                entries={view.guestbook}
-                showEntries={view.guestbookPublic}
-                t={t}
-              />
-            )}
-            <Closing view={view} t={t} lang={lang} />
           </main>
         )}
 

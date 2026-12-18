@@ -10,7 +10,6 @@ import { useSound } from "../audio/sound";
 import { Rosette } from "../brand/animated-emblem";
 import { Emblem } from "../brand/emblem";
 import { Star8 } from "../ornaments";
-import { Reveal } from "./reveal";
 
 const SILK = [0.22, 1, 0.36, 1] as const;
 
@@ -36,21 +35,19 @@ export function RsvpSection(props: RsvpProps) {
   const { play } = useSound();
 
   return (
-    <section id="rsvp" className="relative px-6 py-24 sm:py-32">
+    <section id="rsvp" className="relative">
       <div className="mx-auto max-w-xl">
-        <Reveal className="text-center">
+        <div className="text-center">
           <p className="eyebrow">RSVP</p>
-          <h2 className="mt-5 font-serif text-[2.4rem] leading-[1.1] font-light text-ink sm:text-[3.2rem]">
-            {t.rsvpTitle}
-          </h2>
+          <h3 className="mt-3 font-serif text-[1.7rem] leading-[1.1] font-light text-ink sm:text-[2.1rem]">{t.rsvpTitle}</h3>
           {deadline && open && (
-            <p className="mt-4 font-serif text-lg italic text-ink-soft">
+            <p className="mt-2 font-serif text-base italic text-ink-soft">
               {t.replyBy} {lang === "fr" ? formatDate(deadline, "fr", { day: "numeric", month: "long", year: "numeric" }) : formatLongDate(deadline, "en")}
             </p>
           )}
-        </Reveal>
+        </div>
 
-        <div className="mt-12">
+        <div className="mt-7">
           <AnimatePresence mode="wait" initial={false}>
             {!open && !responded ? (
               <motion.p
