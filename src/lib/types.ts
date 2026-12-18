@@ -51,6 +51,10 @@ export interface WeddingSettings {
   theme_paper: ThemePaper;
   show_countdown: boolean;
   music_url: string | null;
+  /** Background music under the invitation (the generated score or music_url). */
+  music_enabled: boolean;
+  /** Whether sound starts switched on — it still only plays after the guest taps. */
+  sound_default: "on" | "off";
   guestbook_enabled: boolean;
   guestbook_public: boolean;
 

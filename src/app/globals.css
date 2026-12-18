@@ -61,6 +61,8 @@ html {
 }
 
 body {
+  /* nothing may widen the page sideways (phones would zoom out) */
+  overflow-x: clip;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -208,4 +210,70 @@ textarea.field {
   margin-bottom: 0.4rem;
   font-weight: 400;
 }
+}
+
+/* ── Ambient light (see components/fx/light.tsx) ───────────────────────── */
+@keyframes light-drift {
+  0% { transform: translate3d(-4%, -2%, 0) scale(1); }
+  100% { transform: translate3d(5%, 3%, 0) scale(1.06); }
+}
+@keyframes lattice-drift {
+  0% { translate: -3% -1%; }
+  100% { translate: 4% 2%; }
+}
+@keyframes slow-spin {
+  to { rotate: 360deg; }
+}
+.light-drift { animation: light-drift 38s ease-in-out infinite alternate; will-change: transform; }
+.lattice-drift { animation: lattice-drift 46s ease-in-out infinite alternate; }
+.slow-spin { animation: slow-spin 240s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .light-drift, .lattice-drift, .slow-spin { animation: none; }
+}
+
+/* ── The envelope & letter: handmade papers ─────────────────────────────── */
+/* Deep forest-green laid paper: long soft fibres plus a fine tooth. */
+.paper-forest {
+  background-color: #34483b;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.035 .22' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.85  0 0 0 0 0.8  0 0 0 0 0.62  0 0 0 0.045 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.05  0 0 0 0 0.08  0 0 0 0 0.06  0 0 0 0.35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='3' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.14  0 0 0 0 0.11  0 0 0 0.35 0'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>");
+}
+/* Heavy cotton ivory card. */
+.paper-cotton {
+  background-color: #f7f4ed;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='5' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.38  0 0 0 0 0.28  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.01' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.7  0 0 0 0 0.6  0 0 0 0 0.45  0 0 0 0.08 0'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>");
+}
+/* Brass foil lettering, lit from the upper left. */
+.foil {
+  background: linear-gradient(118deg, #8a6a35 0%, #d9bd7f 30%, #f3e1b0 44%, #b8955a 60%, #e6cf98 78%, #8a6a35 100%);
+  background-size: 220% 100%;
+  /* inside the envelope scene the highlight follows the light (--lx) */
+  background-position: calc(var(--lx, 0) * 1%) 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(10, 18, 12, 0.55)) drop-shadow(0 -0.5px 0 rgba(255, 240, 200, 0.18));
+}
+
+/* A brass frame line whose highlight travels with the light (--lx). */
+.foil-frame {
+  --edge: rgba(197, 166, 109, 0.38);
+  border: 1px solid transparent;
+  border-image: linear-gradient(
+      calc(100deg + var(--lx, 50) * 0.5deg),
+      var(--edge) 0%,
+      var(--edge) calc(var(--lx, 50) * 1% - 22%),
+      rgba(255, 241, 206, 0.95) calc(var(--lx, 50) * 1%),
+      var(--edge) calc(var(--lx, 50) * 1% + 22%),
+      var(--edge) 100%
+    )
+    1;
+}
+.foil-frame-faint {
+  --edge: rgba(197, 166, 109, 0.16);
+  opacity: 0.6;
 }

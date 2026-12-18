@@ -1,21 +1,28 @@
 "use client";
 
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { markOpened } from "@/app/invitation/actions";
 import { dictionaries } from "@/lib/i18n";
 import type { InvitationView } from "@/lib/invitation-view";
-import { formatDotted } from "@/lib/time";
 import { ACCENT_PRESETS, PAPER_PRESETS, normaliseAccent, normalisePaper } from "@/lib/theme";
 import type { Lang, PublicGuest } from "@/lib/types";
-import { LanguageToggle, MusicToggle } from "./controls";
-import { Envelope } from "./envelope";
+import { SoundControl, SoundProvider } from "../audio/sound";
+import { GoldLeaf } from "../fx/gold-leaf";
+import { Daylight } from "../fx/light";
+import { LanguageToggle } from "./controls";
 import { FinalPage } from "./final-page";
 import { Guestbook } from "./guestbook";
 import { RsvpSection } from "./rsvp";
-import { Closing, DateSection, Evening, Gallery, Hero, Letter, Programme, Venue } from "./sections";
+import { SealReply } from "./seal-reply";
+import { Gallery } from "./gallery";
+import { Closing, DateSection, Evening, Hero, Letter, Programme, Venue } from "./sections";
 
-type Stage = "sealed" | "open";
+type Stage = "intro" | "revealing" | "open";
+
+// the opening envelope is only needed once per visit: load it on its own
+const EnvelopeIntro = dynamic(() => import("./envelope-intro").then((m) => m.EnvelopeIntro), { ssr: false });
 
 interface Props {
   token: string;
@@ -25,15 +32,19 @@ interface Props {
 
 export function InvitationExperience({ token, guest, view }: Props) {
   const [lang, setLang] = useState<Lang>(guest.language);
-  const [stage, setStage] = useState<Stage>("sealed");
+  const [stage, setStage] = useState<Stage>("intro");
   const [rsvp, setRsvp] = useState(guest.rsvp);
   const [finale, setFinale] = useState(false);
+  // an accepted reply is sealed by the guest before the final scene
+  const [sealing, setSealing] = useState<PublicGuest["rsvp"] | null>(null);
+  const [leaf, setLeaf] = useState<{ key: number; x: number; y: number } | null>(null);
+  const reduce = useReducedMotion();
   const [preview, setPreview] = useState(false);
   const t = dictionaries[lang];
   const sessionKey = `invitation-opened:${token}`;
 
   useEffect(() => {
-    // A returning guest in the same browser session skips the envelope.
+    // A returning guest in the same browser session skips the opening film.
     const params = new URLSearchParams(window.location.search);
     setPreview(params.get("preview") === "1");
     const storedLang = window.localStorage.getItem("invitation-lang");
@@ -50,15 +61,17 @@ export function InvitationExperience({ token, guest, view }: Props) {
     window.localStorage.setItem("invitation-lang", l);
   };
 
-  const handleOpenStart = useCallback(() => {
+  const handleBegin = useCallback(() => {
     window.sessionStorage.setItem(sessionKey, "1");
     void markOpened(token, new URLSearchParams(window.location.search).get("preview") === "1");
   }, [sessionKey, token]);
 
-  const handleOpened = useCallback(() => {
+  const handleReveal = useCallback(() => {
     window.scrollTo(0, 0);
-    setStage("open");
+    setStage("revealing");
   }, []);
+
+  const handleDone = useCallback(() => setStage("open"), []);
 
   const accent = ACCENT_PRESETS[normaliseAccent(view.theme.accent)];
   const paper = PAPER_PRESETS[normalisePaper(view.theme.paper)];
@@ -70,33 +83,30 @@ export function InvitationExperience({ token, guest, view }: Props) {
     backgroundColor: paper.paper,
   } as CSSProperties;
 
-  const names = `${view.partnerOneFirst} & ${view.partnerTwoFirst}`;
+  const intro = stage !== "open";
 
   return (
     <MotionConfig reducedMotion="user">
+      <SoundProvider defaultOn={view.sound.defaultOn} musicEnabled={view.sound.musicEnabled} trackUrl={view.musicUrl}>
       <div style={themeVars} className="paper-grain min-h-[100svh] text-ink">
-        <AnimatePresence>
-          {stage === "sealed" && (
-            <motion.div key="envelope" exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-              <Envelope
-                recipient={guest.greetingName}
-                dateLabel={formatDotted(view.date)}
-                t={t}
-                onOpenStart={handleOpenStart}
-                onOpened={handleOpened}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {intro && (
+          <EnvelopeIntro
+            view={view}
+            t={t}
+            lang={lang}
+            recipient={guest.greetingName}
+            onBegin={handleBegin}
+            onReveal={handleReveal}
+            onDone={handleDone}
+          />
+        )}
 
         <div className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-[45] flex items-center gap-2 sm:right-6">
-          <LanguageToggle lang={lang} onChange={changeLang} />
+          <LanguageToggle lang={lang} onChange={changeLang} tone={stage === "intro" ? "dark" : "light"} />
         </div>
-        {view.musicUrl && stage === "open" && (
-          <div className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 sm:right-6">
-            <MusicToggle src={view.musicUrl} t={t} />
-          </div>
-        )}
+        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[45] sm:left-6">
+          <SoundControl t={t} tone={stage === "intro" ? "dark" : "light"} />
+        </div>
 
         {preview && (
           <div className="fixed inset-x-0 top-0 z-[60] bg-ink/90 py-1.5 text-center font-sans text-[0.62rem] tracking-[0.18em] text-paper uppercase">
@@ -104,15 +114,13 @@ export function InvitationExperience({ token, guest, view }: Props) {
           </div>
         )}
 
-        {stage === "open" && (
-          <motion.main
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1.2, ease: "easeOut" }}
-          >
-            <Hero view={view} t={t} lang={lang} />
+        {stage !== "intro" && <Daylight />}
+
+        {stage !== "intro" && (
+          <main>
+            <Hero view={view} t={t} lang={lang} greeting={guest.greetingName} play={stage === "open" || stage === "revealing"} />
             <Letter view={view} t={t} lang={lang} greeting={guest.greetingName} />
-            <Gallery view={view} t={t} lang={lang} />
+            <Gallery photos={view.photos} t={t} />
             <DateSection view={view} t={t} lang={lang} icsUrl={`/invitation/${token}/calendar`} />
             <Programme view={view} t={t} lang={lang} />
             <Venue view={view} t={t} lang={lang} />
@@ -128,7 +136,8 @@ export function InvitationExperience({ token, guest, view }: Props) {
               lang={lang}
               onSubmitted={(r) => {
                 setRsvp(r);
-                setFinale(true);
+                if (r.status === "accepted" && !reduce) setSealing(r);
+                else setFinale(true);
               }}
             />
             {view.guestbookEnabled && (
@@ -141,8 +150,26 @@ export function InvitationExperience({ token, guest, view }: Props) {
               />
             )}
             <Closing view={view} t={t} lang={lang} />
-          </motion.main>
+          </main>
         )}
+
+        <AnimatePresence>
+          {sealing && (
+            <SealReply
+              key="seal"
+              name={guest.greetingName}
+              attendees={sealing.attendees || 1}
+              date={view.date}
+              t={t}
+              onLeaf={(o) => setLeaf({ key: Date.now(), ...o })}
+              onDone={() => {
+                setFinale(true);
+                setSealing(null);
+              }}
+            />
+          )}
+        </AnimatePresence>
+        {leaf && <GoldLeaf key={leaf.key} origin={leaf} onEnd={() => setLeaf(null)} />}
 
         <AnimatePresence>
           {finale && (
@@ -150,14 +177,15 @@ export function InvitationExperience({ token, guest, view }: Props) {
               key="finale"
               name={guest.firstName}
               accepted={rsvp.status === "accepted"}
-              names={names}
-              dateLabel={formatDotted(view.date)}
+              view={view}
+              lang={lang}
               t={t}
               onClose={() => setFinale(false)}
             />
           )}
         </AnimatePresence>
       </div>
+      </SoundProvider>
     </MotionConfig>
   );
 }

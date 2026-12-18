@@ -267,7 +267,7 @@ const url = z
   .max(1000)
   .nullish()
   .transform((v) => (v ? v : null))
-  .refine((v) => !v || /^https?:\/\//i.test(v) || v.startsWith("/"), "Links must start with https://");
+  .refine((v) => !v || v === "score" || /^https?:\/\//i.test(v) || v.startsWith("/"), "Links must start with https://");
 
 const QuestionSchema = z.object({
   id: z.string().trim().min(1).max(64),
@@ -320,6 +320,8 @@ const SettingsSchema = z.object({
   theme_paper: z.enum(PAPER_IDS),
   show_countdown: z.boolean(),
   music_url: url,
+  music_enabled: z.boolean(),
+  sound_default: z.enum(["on", "off"]),
   guestbook_enabled: z.boolean(),
   guestbook_public: z.boolean(),
 });

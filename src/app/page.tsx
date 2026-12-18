@@ -1,5 +1,5 @@
-import { Monogram } from "@/components/monogram";
-import { BrassMotes } from "@/components/invitation/final-page";
+import { Emblem } from "@/components/brand/emblem";
+import { MashrabiyaLight } from "@/components/fx/light";
 import { Zellige } from "@/components/ornaments";
 
 /** Public landing: deliberately discreet — the details live in each personal invitation. */
@@ -22,8 +22,8 @@ export default function Home() {
       >
         <Zellige opacity={0.07} size={58} />
       </div>
-      <BrassMotes count={6} />
-      <Monogram size={150} animated withDate="22 · 05 · 2027" className="relative" />
+      <MashrabiyaLight />
+      <Emblem size={150} variant="embossed" className="relative" />
       <h1 className="relative mt-12 font-serif text-[clamp(2.2rem,8vw,4rem)] leading-tight font-light text-ink">
         Nedjm Eddine <span className="text-terracotta italic">&amp;</span> Ayoub
       </h1>

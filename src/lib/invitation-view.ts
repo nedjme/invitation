@@ -1,3 +1,4 @@
+import { resolveMusic } from "@/lib/audio/tracks";
 import { googleCalendarUrl } from "./calendar";
 import { endOfDayUtc, zonedTimeToUtc } from "./time";
 import type {
@@ -30,6 +31,7 @@ export interface InvitationView {
   theme: { accent: ThemeAccent; paper: ThemePaper };
   showCountdown: boolean;
   musicUrl: string | null;
+  sound: { musicEnabled: boolean; defaultOn: boolean };
   guestbookEnabled: boolean;
   guestbookPublic: boolean;
   guestbook: { author: string; message: string }[];
@@ -90,7 +92,8 @@ export function buildInvitationView(
     questions: s.custom_questions,
     theme: { accent: s.theme_accent, paper: s.theme_paper },
     showCountdown: s.show_countdown,
-    musicUrl: s.music_url,
+    musicUrl: resolveMusic(s.music_url),
+    sound: { musicEnabled: s.music_enabled, defaultOn: s.sound_default !== "off" },
     guestbookEnabled: s.guestbook_enabled,
     guestbookPublic: s.guestbook_public,
     guestbook: guestbook.map((g) => ({ author: g.author_name, message: g.message })),

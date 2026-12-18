@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { saveSettings } from "@/app/admin/actions";
+import { DEFAULT_TRACK, SCORE, TRACKS } from "@/lib/audio/tracks";
 import { DEFAULT_MESSAGE_EN, DEFAULT_MESSAGE_FR } from "@/lib/config";
 import { ACCENT_IDS, ACCENT_PRESETS, PAPER_IDS, PAPER_PRESETS } from "@/lib/theme";
 import type { CustomQuestion, WeddingSettings } from "@/lib/types";
@@ -181,10 +182,23 @@ export function SettingsForm({ initial }: { initial: WeddingSettings }) {
             onChange={(v) => set("guestbook_public", v)}
             label="Show approved guestbook messages to all guests"
           />
-          <Field label="Background music (MP3 link, optional)" wide>
-            <input className="admin-input" {...text("music_url")} placeholder="https://… or /audio/our-song.mp3" />
-            <span className="mt-1.5 block text-xs text-taupe">Never plays automatically — guests tap a discreet button. Use a track you have the rights to share.</span>
-          </Field>
+        </Section>
+
+        <Section title="Sound & music" id="sound">
+          <p className="-mt-2 text-sm leading-relaxed text-ink-soft sm:col-span-2">
+            Choose the music guests hear under the invitation: listen with ▶ and pick one. Nothing plays until the guest
+            touches the screen, and they can mute it or change the volume at any time. The effects (seal, paper, chimes)
+            are separate.
+          </p>
+          <Toggle checked={s.music_enabled} onChange={(v) => set("music_enabled", v)} label="Background music" />
+          <Toggle
+            checked={s.sound_default !== "off"}
+            onChange={(v) => set("sound_default", v ? "on" : "off")}
+            label="Sound on by default"
+          />
+          <div className="sm:col-span-2">
+            <MusicPicker value={s.music_url} onChange={(v) => set("music_url", v)} disabled={!s.music_enabled} />
+          </div>
         </Section>
       </div>
 
@@ -253,5 +267,118 @@ function Swatch({ active, color, label, onClick }: { active: boolean; color: str
       <span className="h-6 w-6 rounded-full border border-black/10" style={{ background: color }} />
       {label}
     </button>
+  );
+}
+
+/** Pick the soundtrack, with a preview player for each choice. */
+function MusicPicker({ value, onChange, disabled }: { value: string | null; onChange: (v: string | null) => void; disabled: boolean }) {
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const isTrack = (v: string | null) => !v || TRACKS.some((t) => t.src === v);
+  const selected = value === SCORE ? SCORE : isTrack(value) ? value || DEFAULT_TRACK.src : "custom";
+  const [custom, setCustom] = useState(selected === "custom" ? (value ?? "") : "");
+
+  useEffect(() => () => audio.current?.pause(), []);
+
+  const preview = (src: string) => {
+    if (!audio.current) audio.current = new Audio();
+    const el = audio.current;
+    if (playing === src) {
+      el.pause();
+      setPlaying(null);
+      return;
+    }
+    el.src = src;
+    el.currentTime = 0;
+    el.volume = 0.8;
+    el.onended = () => setPlaying(null);
+    void el.play().then(() => setPlaying(src)).catch(() => setPlaying(null));
+  };
+
+  const fmt = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
+  const row = (active: boolean) =>
+    `flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors ${
+      active ? "border-accent bg-accent/[0.05]" : "border-[#e3dbcb] hover:border-[#c5a66d]"
+    }`;
+
+  return (
+    <fieldset className={disabled ? "pointer-events-none opacity-50" : ""} role="radiogroup" aria-label="Music">
+      <legend className="mb-3 text-[0.68rem] tracking-[0.18em] text-taupe uppercase">Music</legend>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {TRACKS.map((t) => (
+          <li key={t.id} className={row(selected === t.src)}>
+            <button
+              type="button"
+              onClick={() => preview(t.src)}
+              aria-label={playing === t.src ? `Pause ${t.title}` : `Listen to ${t.title}`}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#d9cfbd] text-accent hover:border-accent"
+            >
+              {playing === t.src ? (
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+                  <rect x="2" y="1.5" width="3" height="9" fill="currentColor" />
+                  <rect x="7" y="1.5" width="3" height="9" fill="currentColor" />
+                </svg>
+              ) : (
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+                  <path d="M3 1.5 L10.5 6 L3 10.5 Z" fill="currentColor" />
+                </svg>
+              )}
+            </button>
+            <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm text-ink">
+                  {t.title}
+                  {t.id === DEFAULT_TRACK.id && <span className="ml-2 text-xs text-taupe">default</span>}
+                </span>
+                <span className="block truncate text-xs text-taupe">
+                  {t.mood} · {fmt(t.seconds)}
+                </span>
+              </span>
+              <input
+                type="radio"
+                name="music"
+                className="h-4 w-4 accent-[#34483b]"
+                checked={selected === t.src}
+                onChange={() => onChange(t.src)}
+              />
+            </label>
+          </li>
+        ))}
+        <li className={row(selected === SCORE)}>
+          <label className="flex flex-1 cursor-pointer items-center gap-3 pl-1">
+            <span className="flex-1">
+              <span className="block text-sm text-ink">Generated score</span>
+              <span className="block text-xs text-taupe">Synthesised in the browser, no file</span>
+            </span>
+            <input type="radio" name="music" className="h-4 w-4 accent-[#34483b]" checked={selected === SCORE} onChange={() => onChange(SCORE)} />
+          </label>
+        </li>
+        <li className={`${row(selected === "custom")} sm:col-span-2`}>
+          <label className="flex flex-1 items-center gap-3 pl-1">
+            <span className="shrink-0 text-sm text-ink">Your own track</span>
+            <input
+              className="admin-input flex-1"
+              value={custom}
+              placeholder="https://… or /audio/our-song.mp3"
+              onChange={(e) => {
+                setCustom(e.target.value);
+                onChange(e.target.value || null);
+              }}
+            />
+            <input
+              type="radio"
+              name="music"
+              className="h-4 w-4 accent-[#34483b]"
+              checked={selected === "custom"}
+              onChange={() => custom && onChange(custom)}
+            />
+          </label>
+        </li>
+      </ul>
+      <p className="mt-2 text-xs text-taupe">
+        The bundled tracks come from Pixabay (free licence, no credit needed); Pixabay marks most of them as AI-generated.
+        For your own track, use one you have the rights to share.
+      </p>
+    </fieldset>
   );
 }

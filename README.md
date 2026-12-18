@@ -38,7 +38,8 @@ left open by mistake.
    If you ran it before the design refresh, also run
    [`0002_maghrebi_theme.sql`](supabase/migrations/0002_maghrebi_theme.sql)
    (it also sets the second partner to "Ayoub Sadry"; you can instead edit the
-   names in *Settings → The couple*).
+   names in *Settings → The couple*), and
+   [`0003_sound.sql`](supabase/migrations/0003_sound.sql) (the sound settings).
 3. **Authentication → Users → Add user**: create one account for each of you
    (e-mail + password). Turn off public sign-ups in
    *Authentication → Providers → Email*.
@@ -82,7 +83,10 @@ every invitation link and link preview.
   RSVP deadline / close replies, extra questions, accent colour & paper,
   countdown, guestbook, optional music.
 - **Photos →** an optional gallery of your own photographs, shown on the
-  invitation in arch-shaped frames. It stays hidden until you add one. Images
+  invitation as prints scattered on a table: guests can push them around
+  (sideways on phones, so the page still scrolls), they catch a glare as they
+  move, and a tap lifts one up to look at closely. It stays hidden until you
+  add one. Images
   are resized in the browser, stored in a private Supabase Storage bucket
   (`wedding-photos`, created automatically on the first upload) and served to
   guests through links that expire after a day. Up to 12 photos.
@@ -101,7 +105,14 @@ src/
     admin/actions.ts      all admin mutations (each re-checks admin rights)
     admin/export/[kind]/  CSV exports
     opengraph-image.tsx   generic link-preview image (no guest data)
-  components/invitation/  envelope, sections, RSVP, countdown, guestbook, finale
+  components/invitation/  envelope-intro (the 3D envelope), sections, gallery (prints on a table),
+                          RSVP, seal-reply (sealing the reply), countdown, guestbook, finale
+  components/brand/       the N × A emblem (static, animated, tilt) and the wax seal
+  components/audio/       sound provider + on/off & volume control
+  components/fx/          canvas particles, gold leaf, letter-by-letter text, daylight
+  lib/fx/                 the phone's tilt (one shared listener) and haptics
+  lib/brand/emblem.ts     the emblem's geometry (single source for every version)
+  lib/audio/              Web Audio engine (original score + effects) & file manifest
   components/admin/       dashboard UI
   components/ornaments    arch, eight-pointed star, zellige, lattice, olive sprig
   lib/theme.ts            accent (olive · terracotta · walnut) & paper presets
@@ -120,7 +131,7 @@ supabase/migrations/      schema, RLS, atomic "opened" counter
   invitation token or an administrator session listed in `admin_users`.
 - **Server-side checks** on every reply: the RSVP deadline, the open/closed
   switch, and each guest's maximum number of attendees.
-- **Opens are counted** only when a guest actually opens the envelope, so
+- **Opens are counted** only when a guest actually touches the invitation, so
   WhatsApp's link-preview bot doesn't count. Admin previews (`?preview=1`) are
   not counted either.
 - **Link previews** show only the couple's names and the date.
@@ -133,9 +144,47 @@ supabase/migrations/      schema, RLS, atomic "opened" counter
 Contemporary Maghrebi: ivory `#F7F4ED` and limestone `#EAE2D4` lead, deep olive
 `#34483B` marks the important moments, terracotta `#B17B55` and antique brass
 `#C5A66D` are accents only, text is dark walnut `#44352F`. Type is Cormorant
-Garamond (names, headings) with DM Sans. Architectural motifs — horseshoe
-arches, the eight-pointed star, tone-on-tone zellige, a lattice divider — are
-used sparingly, and every animation respects *reduce motion*.
+Garamond (names, headings) with DM Sans. Geometric motifs (the eight-pointed
+star, tone-on-tone zellige, a mashrabiya light) are used sparingly, and every
+animation respects *reduce motion*.
+
+**The emblem.** An engraved monogram: a tall A interlaced with a broad N (the A
+holds the N on the left, the N holds the A on the right), heavy strokes
+line-engraved, hairlines traced by a double contour, curled terminals and an
+eight-pointed star as the crown. It is drawn at three levels of detail (full,
+medium, simple) so the engraving stays crisp from the hero to the favicon; the
+`Emblem` component picks the level from its size. Every version is
+built from [`src/lib/brand/emblem.ts`](src/lib/brand/emblem.ts);
+`npm run brand` writes the files in [`public/brand/`](public/brand/): gold,
+embossed, embossed on olive, monochrome (walnut, ivory, black) and the favicon
+(also copied to `src/app/icon.svg`).
+
+**The opening.** A deep forest-green envelope drifts down out of the dark,
+addressed to the guest in brass foil. Touching it turns it over (and unlocks
+sound). The guest then presses and holds the wax seal: a gold ring fills, the
+wax warms and trembles, cracks run through it and it splits with chips of wax
+and a breath of gold dust (and a small vibration on Android). The flap swings
+open onto a zellige liner, the letter is drawn out with the emblem engraving
+itself in gold, the envelope falls away and the letter unfolds. "Discover your
+invitation" steps into it, onto the ivory page. It is built with CSS 3D (no
+WebGL). The light follows the pointer on desktop and the phone's own tilt on
+mobile (iPhones ask permission on the first tap), so the foil name, the brass
+frame, the emblem and the wax catch it as the envelope moves. If nobody
+touches it, it turns over by itself; returning guests (same browser session) go straight to the invitation,
+*Skip* is always there, and with *reduce motion* the open letter is shown
+directly.
+
+**Daylight.** Across the whole invitation, a patch of sunlight falls through a
+mashrabiya and lays its soft star-lattice shadow on the page. As the guest
+scrolls it travels from right to left and its shadow lengthens, and the light
+warms from morning to golden hour to dusk by the last section. It only moves
+by transform and opacity, so scrolling stays smooth.
+
+**Sealing the reply.** When a guest says yes, their reply card slides into a
+green envelope, the flap folds shut, and they press the wax seal onto it
+themselves. Gold leaf bursts from the seal and keeps fluttering down into the
+final scene as the envelope flies off to the couple. A "no" (and *reduce
+motion*) goes straight to the final scene.
 
 ### Time zone
 
@@ -143,8 +192,21 @@ The ceremony is stored as a wall-clock time plus `Europe/Paris`. The server
 turns it into one exact instant (13:30 CEST = 11:30 UTC), so the countdown and
 calendar invites are correct for guests anywhere in the world.
 
-### Music
+### Sound
 
-Paste an MP3 link in *Settings → Look & feel* (or drop a file in
-`public/audio/` and use `/audio/your-file.mp3`). It never autoplays. Use a
-track you have the rights to share.
+**Music.** Seven recorded oud / Andalusian tracks are bundled in
+`public/audio/music/` (listed in [`src/lib/audio/tracks.ts`](src/lib/audio/tracks.ts)).
+Pick one by ear in *Admin → Settings → Sound & music* (each has a ▶ preview),
+or paste your own track, or use the score generated in the browser. They come
+from Pixabay under the Pixabay Content License (free on a website, no credit
+needed); Pixabay labels most of them as AI-generated. Once you've chosen,
+delete the files you don't use.
+
+**Effects** (envelope turning, pressing and breaking the seal, paper, chimes,
+the "yes" bloom, stamping the reply, the envelope flying off)
+are synthesised with Web Audio and timed to the animation. Nothing plays until
+the guest's first tap; the on/off and volume control (music and effects
+separately) sits bottom-left and is remembered for the browser session. To
+replace an effect with a recording, put the file in `public/audio/sfx/` and
+list it in [`src/lib/audio/manifest.ts`](src/lib/audio/manifest.ts).
+

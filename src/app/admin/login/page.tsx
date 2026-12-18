@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Monogram } from "@/components/monogram";
+import { Emblem } from "@/components/brand/emblem";
 import { LoginForm } from "@/components/admin/login-form";
 import { isDemoMode } from "@/lib/config";
 
@@ -21,7 +21,7 @@ async function Login() {
   return (
     <main className="paper-grain flex min-h-[100svh] items-center justify-center bg-paper px-6 py-16">
       <div className="w-full max-w-sm text-center">
-        <Monogram size={96} className="mx-auto" />
+        <Emblem size={104} variant="embossed" className="mx-auto" />
         <h1 className="mt-8 font-serif text-4xl font-light text-ink">Wedding admin</h1>
         <p className="mt-2 font-serif text-lg italic text-ink-soft">For Nedjm Eddine &amp; Ayoub only</p>
         {demo ? (

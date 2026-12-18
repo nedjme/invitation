@@ -85,6 +85,8 @@ export const DEFAULT_SETTINGS: WeddingSettings = {
   theme_paper: "ivory",
   show_countdown: true,
   music_url: null,
+  music_enabled: true,
+  sound_default: "on",
   guestbook_enabled: true,
   guestbook_public: false,
 };

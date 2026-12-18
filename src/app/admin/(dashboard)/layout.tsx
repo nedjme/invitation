@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Monogram } from "@/components/monogram";
+import { Emblem } from "@/components/brand/emblem";
 import { AdminNav } from "@/components/admin/nav";
 import { Zellige } from "@/components/ornaments";
 import { ToastProvider } from "@/components/admin/ui";
@@ -19,7 +19,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Zellige opacity={0.09} size={40} />
           </div>
           <div className="flex items-center gap-3 px-5 pt-4 pb-3 lg:px-6 lg:pt-8 lg:pb-8">
-            <Monogram size={44} />
+            <Emblem size={44} />
             <div className="leading-tight">
               <p className="font-serif text-xl text-ink">
                 N <span className="italic text-terracotta-deep">&amp;</span> A

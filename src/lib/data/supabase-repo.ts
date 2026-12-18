@@ -34,6 +34,8 @@ function normaliseSettings(row: Record<string, unknown> | null): WeddingSettings
   s.custom_questions = Array.isArray(s.custom_questions) ? s.custom_questions : [];
   s.theme_accent = normaliseAccent(s.theme_accent);
   s.theme_paper = normalisePaper(s.theme_paper);
+  s.music_enabled = s.music_enabled !== false;
+  s.sound_default = s.sound_default === "off" ? "off" : "on";
   return s;
 }
 
@@ -46,7 +48,16 @@ export const supabaseRepo: Repo = {
 
   async updateSettings(patch) {
     const db = createServiceClient();
-    check(await db.from("wedding_settings").upsert({ id: 1, ...patch }));
+    const res = await db.from("wedding_settings").upsert({ id: 1, ...patch });
+    // Before migration 0003 is run the sound columns don't exist yet: save
+    // everything else rather than failing the whole form.
+    if (res.error && /music_enabled|sound_default/.test(res.error.message)) {
+      console.warn("Run supabase/migrations/0003_sound.sql to store sound settings.");
+      const { music_enabled: _m, sound_default: _s, ...rest } = patch;
+      check(await db.from("wedding_settings").upsert({ id: 1, ...rest }));
+      return;
+    }
+    check(res);
   },
 
   async listGuests() {

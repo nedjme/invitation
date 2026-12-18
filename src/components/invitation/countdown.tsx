@@ -19,7 +19,8 @@ function parts(ms: number) {
  * the wedding's wall-clock time in Europe/Paris, so every guest — wherever they
  * are — counts down to the same instant.
  */
-export function Countdown({ targetIso, t }: { targetIso: string; t: Dict }) {
+export function Countdown({ targetIso, t, tone = "light" }: { targetIso: string; t: Dict; tone?: "light" | "dark" }) {
+  const dark = tone === "dark";
   const target = new Date(targetIso).getTime();
   const [now, setNow] = useState<number | null>(null);
 
@@ -30,7 +31,7 @@ export function Countdown({ targetIso, t }: { targetIso: string; t: Dict }) {
   }, []);
 
   if (now !== null && now >= target) {
-    return <p className="font-serif text-4xl font-light text-accent italic">{t.todayIsTheDay}</p>;
+    return <p className={`font-serif text-4xl font-light italic ${dark ? "text-[#ecd8a4]" : "text-accent"}`}>{t.todayIsTheDay}</p>;
   }
 
   const p = now === null ? null : parts(target - now);
@@ -48,9 +49,9 @@ export function Countdown({ targetIso, t }: { targetIso: string; t: Dict }) {
         return (
           <div
             key={key}
-            className={`flex flex-col items-center px-2 sm:px-6 ${i > 0 ? "border-l border-line" : ""}`}
+            className={`flex flex-col items-center px-2 sm:px-6 ${i > 0 ? (dark ? "border-l border-[#c5a66d]/30" : "border-l border-line") : ""}`}
           >
-            <span className="relative block h-[2.6rem] overflow-hidden font-serif text-[2.3rem] leading-none font-light tabular-nums text-ink sm:h-[3.6rem] sm:text-[3.2rem]">
+            <span className={`relative block h-[2.6rem] overflow-hidden font-serif text-[2.3rem] leading-none font-light tabular-nums sm:h-[3.6rem] sm:text-[3.2rem] ${dark ? "text-[#f6ecd2]" : "text-ink"}`}>
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
                   key={value}
@@ -64,7 +65,7 @@ export function Countdown({ targetIso, t }: { targetIso: string; t: Dict }) {
                 </motion.span>
               </AnimatePresence>
             </span>
-            <span className="eyebrow mt-3 text-[0.55rem] tracking-[0.28em] sm:text-[0.62rem]">
+            <span className={`${dark ? "eyebrow-light" : "eyebrow"} mt-3 text-[0.55rem] tracking-[0.28em] sm:text-[0.62rem]`}>
               {label}
             </span>
           </div>

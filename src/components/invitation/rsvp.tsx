@@ -1,11 +1,14 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useState, useTransition } from "react";
 import { submitRsvp } from "@/app/invitation/actions";
 import type { Dict } from "@/lib/i18n";
 import { formatDate, formatLongDate } from "@/lib/time";
 import type { Accommodation, CustomQuestion, Lang, PublicGuest } from "@/lib/types";
+import { useSound } from "../audio/sound";
+import { Rosette } from "../brand/animated-emblem";
+import { Emblem } from "../brand/emblem";
 import { Star8 } from "../ornaments";
 import { Reveal } from "./reveal";
 
@@ -30,6 +33,7 @@ export function RsvpSection(props: RsvpProps) {
   const { rsvp, open, deadline, t, lang } = props;
   const responded = rsvp.status !== "pending";
   const [editing, setEditing] = useState(!responded);
+  const { play } = useSound();
 
   return (
     <section id="rsvp" className="relative px-6 py-24 sm:py-32">
@@ -75,7 +79,17 @@ export function RsvpSection(props: RsvpProps) {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, ease: SILK }}
               >
-                <RsvpSummary {...props} onChange={open ? () => setEditing(true) : undefined} />
+                <RsvpSummary
+                  {...props}
+                  onChange={
+                    open
+                      ? () => {
+                          play("paper");
+                          setEditing(true);
+                        }
+                      : undefined
+                  }
+                />
               </motion.div>
             )}
           </AnimatePresence>
@@ -170,6 +184,20 @@ function RsvpForm({
   const [answers, setAnswers] = useState<Record<string, string>>(rsvp.answers ?? {});
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const { play } = useSound();
+  // bumps each time the guest says yes, so the bloom replays
+  const [bloom, setBloom] = useState(0);
+
+  const choose = (c: Choice) => {
+    if (c === choice) return;
+    setChoice(c);
+    if (c === "accepted") {
+      setBloom((b) => b + 1);
+      play("accept");
+    } else {
+      play("paper");
+    }
+  };
 
   const visibleQuestions = questions.filter((q) => q.audience === "all" || choice === "accepted");
 
@@ -201,14 +229,15 @@ function RsvpForm({
         <ChoiceCard
           selected={choice === "accepted"}
           dimmed={choice === "declined"}
-          onClick={() => setChoice("accepted")}
+          onClick={() => choose("accepted")}
           label={t.yes}
           emphasis
+          bloom={bloom}
         />
         <ChoiceCard
           selected={choice === "declined"}
           dimmed={choice === "accepted"}
-          onClick={() => setChoice("declined")}
+          onClick={() => choose("declined")}
           label={t.no}
         />
       </div>
@@ -223,7 +252,21 @@ function RsvpForm({
             transition={{ duration: 0.7, ease: SILK }}
             className="overflow-hidden"
           >
-            <p className="mx-auto mt-12 max-w-md text-center font-serif text-[1.3rem] leading-relaxed font-light italic text-accent">
+            {choice === "accepted" && (
+              <motion.p
+                className="mt-12 text-center font-serif text-[clamp(2rem,8vw,2.8rem)] leading-tight font-light text-ink"
+                initial={{ opacity: 0, filter: "blur(8px)", y: 8 }}
+                animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
+                transition={{ duration: 1.3, delay: 0.5, ease: SILK }}
+              >
+                {t.celebrateTitle(guest.firstName)}
+              </motion.p>
+            )}
+            <p
+              className={`mx-auto max-w-md text-center font-serif text-[1.3rem] leading-relaxed font-light italic text-accent ${
+                choice === "accepted" ? "mt-4" : "mt-12"
+              }`}
+            >
               {choice === "accepted" ? t.acceptedMsg : t.declinedMsg}
             </p>
 
@@ -353,41 +396,81 @@ function ChoiceCard({
   onClick,
   label,
   emphasis,
+  bloom = 0,
 }: {
   selected: boolean;
   dimmed: boolean;
   onClick: () => void;
   label: string;
   emphasis?: boolean;
+  /** Changes each time "yes" is chosen: replays the golden bloom. */
+  bloom?: number;
 }) {
+  const reduce = useReducedMotion();
+  const blooming = !!emphasis && selected;
   return (
     <motion.button
       type="button"
       onClick={onClick}
       aria-pressed={selected}
       whileTap={{ scale: 0.985 }}
-      animate={{ opacity: dimmed ? 0.55 : 1 }}
-      transition={{ duration: 0.6 }}
-      className={`group relative flex min-h-[14.5rem] flex-col items-center justify-end gap-4 rounded-t-full border px-4 pt-14 pb-7 text-center transition-colors duration-700 sm:min-h-[16rem] sm:px-7 ${
-        selected ? "border-accent bg-accent text-paper" : "border-line bg-paper/60 text-ink hover:border-gold"
+      whileHover={reduce || selected ? undefined : { y: -4 }}
+      animate={{ opacity: dimmed ? 0.5 : 1, y: 0 }}
+      transition={{ duration: 0.6, ease: SILK }}
+      className={`group relative isolate flex min-h-[14.5rem] flex-col items-center justify-end gap-5 border px-4 pt-10 pb-7 text-center transition-[background-color,border-color,color,box-shadow] duration-700 sm:min-h-[16rem] sm:px-7 ${
+        selected
+          ? "border-accent bg-accent text-paper shadow-[0_30px_50px_-30px_rgba(44,61,50,.8)]"
+          : "border-line bg-paper/70 text-ink shadow-[0_20px_40px_-34px_rgba(68,53,47,.6)] hover:border-gold"
       }`}
     >
+      {/* the golden light that spreads when the guest says yes */}
+      {blooming && !reduce && (
+        <motion.span
+          key={`light-${bloom}`}
+          aria-hidden
+          className="pointer-events-none absolute top-[42%] left-1/2 -z-10 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{ background: "radial-gradient(circle, rgba(246,222,160,.95), rgba(214,172,96,.45) 30%, rgba(214,172,96,.14) 52%, transparent 70%)" }}
+          initial={{ scale: 0.1, opacity: 0 }}
+          animate={{ scale: [0.1, 1.4, 2], opacity: [0, 1, 0] }}
+          transition={{ duration: 2.6, times: [0, 0.35, 1], ease: "easeOut" }}
+        />
+      )}
       <span
-        className={`pointer-events-none absolute inset-[5px] rounded-t-full border transition-colors duration-700 ${
-          selected ? "border-paper/25" : "border-line/50 group-hover:border-line"
+        className={`pointer-events-none absolute inset-[5px] border transition-colors duration-700 ${
+          selected ? "border-paper/20" : "border-line/50 group-hover:border-line"
         }`}
       />
-      <span className={`transition-colors duration-700 ${selected ? "text-[#ddcb9f]" : "text-gold"}`}>
-        <motion.span
-          className="block"
-          animate={{ rotate: selected ? 45 : 0, scale: selected ? 1.1 : 1 }}
-          transition={{ duration: 0.9, ease: SILK }}
-        >
-          <Star8 size={20} filled={selected} />
-        </motion.span>
+
+      <span className="relative flex h-24 w-24 items-center justify-center">
+        {emphasis ? (
+          <>
+            {/* the emblem blossoming out of its star pattern */}
+            <motion.span
+              aria-hidden
+              className="pointer-events-none absolute -inset-6"
+              animate={{ opacity: blooming ? 0.55 : 0, scale: blooming ? 1 : 0.6, rotate: blooming ? 0 : -30 }}
+              transition={{ duration: 1.6, ease: SILK }}
+            >
+              <Rosette key={`r-${bloom}`} play={blooming} className="h-full w-full" stroke="#ecd8a4" speed={0.55} weight={1.4} />
+            </motion.span>
+            <motion.span
+              animate={{ scale: blooming ? 1 : 0.82 }}
+              transition={{ type: "spring", stiffness: 140, damping: 12, delay: blooming ? 0.25 : 0 }}
+            >
+              <Emblem size={64} variant={selected ? "gold" : "mono"} color={selected ? undefined : "#a8843f"} />
+            </motion.span>
+          </>
+        ) : (
+          <span className={`transition-colors duration-700 ${selected ? "text-[#ddcb9f]" : "text-gold"}`}>
+            <motion.span className="block" animate={{ rotate: selected ? 45 : 0 }} transition={{ duration: 0.9, ease: SILK }}>
+              <Star8 size={22} filled={selected} />
+            </motion.span>
+          </span>
+        )}
       </span>
+
       <span
-        className={`font-serif leading-snug ${
+        className={`relative font-serif leading-snug ${
           emphasis ? "text-[1.3rem] font-normal sm:text-[1.55rem]" : "text-[1.05rem] font-light italic sm:text-[1.2rem]"
         }`}
       >

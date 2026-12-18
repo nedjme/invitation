@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { emblemSvg } from "@/lib/brand/emblem";
 
 // Shared by every page, including personal invitations: contains no guest data.
 export const alt = "Nedjm Eddine & Ayoub — 22 May 2027";
@@ -9,17 +10,13 @@ export const contentType = "image/png";
 
 const IVORY = "#f7f4ed";
 const LIMESTONE = "#eae2d4";
-const OLIVE = "#34483b";
 const TERRACOTTA = "#b17b55";
 const BRASS = "#c5a66d";
 const BRASS_DEEP = "#84693c";
 const WALNUT = "#44352f";
 
-// Same horseshoe arch as the monogram (240 × 240 box).
-const OUTER = "M47.25 208 V146 A84 84 0 1 1 192.75 146 V208";
-const INNER = "M53.32 208 V142.5 A77 77 0 1 1 186.68 142.5 V208";
-const STAR =
-  "126.93,22.87 124.06,24.06 122.87,26.93 120.00,25.74 117.13,26.93 115.94,24.06 113.07,22.87 114.26,20.00 113.07,17.13 115.94,15.94 117.13,13.07 120.00,14.26 122.87,13.07 124.06,15.94 126.93,17.13 125.74,20.00";
+// The N × A emblem, drawn from the same geometry as everywhere else.
+const EMBLEM = `data:image/svg+xml;base64,${Buffer.from(emblemSvg({ id: "og", variant: "gold", detail: "medium", size: 190, pad: 6 })).toString("base64")}`;
 
 export default async function OpenGraphImage() {
   const [light, italic] = await Promise.all([
@@ -45,18 +42,8 @@ export default async function OpenGraphImage() {
         <div style={{ position: "absolute", top: 26, left: 26, right: 26, bottom: 26, border: `1px solid ${BRASS}88`, display: "flex" }} />
         <div style={{ position: "absolute", top: 33, left: 33, right: 33, bottom: 33, border: `1px solid ${BRASS}44`, display: "flex" }} />
 
-        <div style={{ position: "relative", width: 168, height: 168, display: "flex" }}>
-          <svg width="168" height="168" viewBox="0 0 240 240" style={{ position: "absolute", top: 0, left: 0 }}>
-            <path d={OUTER} fill="none" stroke={BRASS} strokeWidth="2" />
-            <path d={INNER} fill="none" stroke={BRASS} strokeWidth="1" />
-            <path d="M34 208 H206" stroke={BRASS} strokeWidth="2" />
-            <polygon points={STAR} fill={BRASS} />
-          </svg>
-          <span style={{ position: "absolute", left: 46, top: 44, fontSize: 70, color: OLIVE, lineHeight: 1 }}>N</span>
-          <span style={{ position: "absolute", left: 82, top: 58, fontSize: 70, fontStyle: "italic", color: BRASS_DEEP, lineHeight: 1 }}>
-            A
-          </span>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- rendered by next/og */}
+        <img src={EMBLEM} width={190} height={190} alt="" />
 
         <div style={{ display: "flex", alignItems: "center", marginTop: 34, fontSize: 76, fontWeight: 300 }}>
           Nedjm Eddine

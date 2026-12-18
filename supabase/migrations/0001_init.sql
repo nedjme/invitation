@@ -77,6 +77,8 @@ create table if not exists public.wedding_settings (
   theme_paper           text not null default 'ivory',
   show_countdown        boolean not null default true,
   music_url             text,
+  music_enabled         boolean not null default true,
+  sound_default         text not null default 'on',
   guestbook_enabled     boolean not null default true,
   guestbook_public      boolean not null default false,
 
