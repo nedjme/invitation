@@ -10,7 +10,7 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { detailFor, emblemSvg } from "@/lib/brand/emblem";
 import { buzz } from "@/lib/fx/haptics";
 import { onTilt, requestTilt } from "@/lib/fx/tilt";
@@ -26,9 +26,10 @@ import { Zellige } from "../ornaments";
 import { threads } from "../threads/field";
 
 /*
- * The opening: gold threads fly in out of the dark, whirl, and braid
- * themselves into the edge of an envelope in deep forest-green paper, which
- * then appears inside them. The envelope is tied with a gold thread: one pull
+ * The opening: six gold threads spiral up out of the dark like comets, twist
+ * into one cord, and its tip runs round the outline of an envelope, laying its
+ * edge in one stroke; the envelope, in deep forest-green paper, then appears
+ * inside it and its embroidery is sewn. The envelope is tied with a gold thread: one pull
  * on it (or a tap anywhere) and the thread slides off; from there everything
  * happens by itself. It turns over, the flap swings open, the letter is drawn
  * out, the envelope falls away and the letter unfolds in front of you, while
@@ -234,6 +235,7 @@ export function EnvelopeIntro({
 
   // the threads: in from the dark, a whirl, then the envelope's edge
   const geo = useRef({ W, H, vw, vh, fit, LW, LH });
+  const arrivedAt = useRef(0);
   geo.current = { W, H, vw, vh, fit, LW, LH };
   const edge = () => {
     const g = geo.current;
@@ -252,10 +254,11 @@ export function EnvelopeIntro({
       threads.fade(1);
       return;
     }
-    threads.form({ kind: "vortex" });
-    threads.fade(1, 1.6);
-    later(1.5, () => phaseRef.current === "arrive" && threads.form({ kind: "envelope", rect: edge(), rot: -2.5 }));
-    later(4.3, () => {
+    // comets out of the dark, twisting into a cord that lays the envelope's edge
+    arrivedAt.current = performance.now();
+    threads.form({ kind: "arrival", rect: edge(), rot: -2.5 });
+    threads.fade(1, 0.4);
+    later(4.5, () => {
       if (phaseRef.current !== "arrive") return;
       // the threads become the envelope's own cord, which can move with it
       void animate(cordO, 1, { duration: 0.7 });
@@ -266,9 +269,13 @@ export function EnvelopeIntro({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduce]);
 
-  // the envelope's edge moves with the screen
+  // the envelope's edge moves with the screen (the first measure of the
+  // screen lands just after the arrival began: it simply starts again, sized)
   useEffect(() => {
-    if (phaseRef.current === "arrive") threads.form({ kind: "envelope", rect: edge(), rot: -2.5 });
+    if (phaseRef.current === "arrive" && !reduce) {
+      if (performance.now() - arrivedAt.current < 600) threads.form({ kind: "arrival", rect: edge(), rot: -2.5 });
+      else threads.form({ kind: "envelope", rect: edge(), rot: -2.5 });
+    }
     else if (phaseRef.current === "letter") threads.form({ kind: "halo", rect: orbit() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [W, H, vw, vh]);
@@ -416,7 +423,7 @@ export function EnvelopeIntro({
               ? { opacity: 1, rotateZ: 0, scale: 1, filter: "blur(0px)" }
               : { opacity: 1, rotateZ: -2.5, scale: 1, filter: "blur(0px)" }
           }
-          transition={letterOut ? { duration: 1.4, ease: SILK } : { duration: 1.4, delay: 2.7, ease: "easeOut" }}
+          transition={letterOut ? { duration: 1.4, ease: SILK } : { duration: 1.2, delay: 3.25, ease: "easeOut" }}
           style={{ transformPerspective: 1600 }}
         >
           <motion.div
@@ -443,7 +450,8 @@ export function EnvelopeIntro({
                     }}
                   >
                     <span aria-hidden className="foil-frame absolute inset-[5.5%]" />
-                    <span aria-hidden className="foil-frame foil-frame-faint absolute inset-[calc(5.5%+4px)]" />
+                    {/* gold embroidery, sewn onto the paper once it has arrived */}
+                    <Embroidery W={W} H={H} delay={3.9} still={!!reduce} />
                     <span className="absolute left-1/2 -translate-x-1/2" style={{ top: H * 0.14 }}>
                       <span className="relative block">
                         <Emblem size={Math.round(W * 0.13)} />
@@ -505,7 +513,7 @@ export function EnvelopeIntro({
                         className="paper-cotton absolute inset-0 overflow-hidden rounded-[2px] text-ink"
                         style={{ boxShadow: "0 30px 50px -30px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.18)" }}
                       >
-                        <div className="absolute inset-x-[5%] top-0 bottom-[6%] border-x border-b border-gold/40" />
+                        <LetterFrame W={LW} H={LH} half="bottom" go={phase === "letter"} still={!!reduce} />
                         <div className="flex h-full flex-col items-center pt-[0.4em] text-center">
                           <span className="font-serif text-[2em] leading-none font-light text-terracotta italic">&amp;</span>
                           <span className="mt-[0.15em] font-serif text-[2.7em] leading-[1.02] font-light">{first2}</span>
@@ -537,8 +545,7 @@ export function EnvelopeIntro({
                           className="paper-cotton absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-[2px]"
                           style={{ opacity: coverOut, boxShadow: "0 1px 4px rgba(0,0,0,.25)" }}
                         >
-                          <div className="absolute inset-[5%] border border-gold/45" />
-                          <div className="absolute inset-[calc(5%+3px)] border border-gold/20" />
+                          <CoverStitch W={LW} H={LH} />
                           <div style={{ width: LH * 0.5, height: LH * 0.5 }}>
                             <AnimatedEmblem play={emblemOn} size="100%" detail="medium" speed={0.8} />
                           </div>
@@ -552,7 +559,7 @@ export function EnvelopeIntro({
                           className="paper-cotton absolute inset-0 overflow-hidden rounded-[2px] text-ink"
                           style={{ opacity: coverIn, scaleY: -1, boxShadow: "0 -20px 40px -30px rgba(0,0,0,.5)" }}
                         >
-                          <div className="absolute inset-x-[5%] top-[6%] bottom-0 border-x border-t border-gold/40" />
+                          <LetterFrame W={LW} H={LH} half="top" go={phase === "letter"} still={!!reduce} />
                           <span className="absolute top-[6%] left-1/2 -translate-x-1/2 -translate-y-1/2 bg-paper px-[0.4em] text-gold">
                             <svg width="1em" height="1em" viewBox="0 0 24 24" aria-hidden>
                               <g fill="none" stroke="currentColor" strokeWidth="1.2">
@@ -581,9 +588,15 @@ export function EnvelopeIntro({
 
                     {/* the pocket: left, right and bottom folds */}
                     <motion.div className="absolute inset-0 z-[3]" style={{ y: shellY, opacity: shellO }}>
-                      <Fold clip="polygon(0 0, 53% 55%, 0 100%)" shade="linear-gradient(100deg, rgba(255,240,210,.06), rgba(0,0,0,.08))" shadow="drop-shadow(1.5px 0 2px rgba(0,0,0,.45))" />
-                      <Fold clip="polygon(100% 0, 47% 55%, 100% 100%)" shade="linear-gradient(260deg, rgba(0,0,0,.02), rgba(0,0,0,.14))" shadow="drop-shadow(-1.5px 0 2px rgba(0,0,0,.45))" />
-                      <Fold clip="polygon(0 100%, 50% 42%, 100% 100%)" shade="linear-gradient(0deg, rgba(255,240,210,.07), rgba(0,0,0,.04))" shadow="drop-shadow(0 -2px 3px rgba(0,0,0,.45))" />
+                      <Fold clip="polygon(0 0, 53% 55%, 0 100%)" shade="linear-gradient(100deg, rgba(255,240,210,.06), rgba(0,0,0,.08))" shadow="drop-shadow(1.5px 0 2px rgba(0,0,0,.45))">
+                        <FoldStitch W={W} H={H} tri={[[0, 0], [W * 0.53, H * 0.55], [0, H]]} />
+                      </Fold>
+                      <Fold clip="polygon(100% 0, 47% 55%, 100% 100%)" shade="linear-gradient(260deg, rgba(0,0,0,.02), rgba(0,0,0,.14))" shadow="drop-shadow(-1.5px 0 2px rgba(0,0,0,.45))">
+                        <FoldStitch W={W} H={H} tri={[[W, 0], [W * 0.47, H * 0.55], [W, H]]} />
+                      </Fold>
+                      <Fold clip="polygon(0 100%, 50% 42%, 100% 100%)" shade="linear-gradient(0deg, rgba(255,240,210,.07), rgba(0,0,0,.04))" shadow="drop-shadow(0 -2px 3px rgba(0,0,0,.45))">
+                        <FoldStitch W={W} H={H} tri={[[0, H], [W * 0.5, H * 0.42], [W, H]]} rose />
+                      </Fold>
                       <motion.div aria-hidden className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ background: sheen }} />
                     </motion.div>
 
@@ -594,6 +607,7 @@ export function EnvelopeIntro({
                     >
                       <motion.div className="absolute inset-0" style={{ opacity: flapOut, filter: "drop-shadow(0 5px 5px rgba(0,0,0,.45))" }}>
                         <div className="paper-forest absolute inset-0" style={FLAP_MASK} />
+                        <FlapStitch W={W} FH={H * FLAP_DEPTH} />
                         <svg viewBox="0 0 300 112" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
                           <path
                             d="M0 4 C 38 48, 118 82, 150 112 C 182 82, 262 48, 300 4"
@@ -709,11 +723,12 @@ export function EnvelopeIntro({
   );
 }
 
-function Fold({ clip, shade, shadow }: { clip: string; shade: string; shadow: string }) {
+function Fold({ clip, shade, shadow, children }: { clip: string; shade: string; shadow: string; children?: React.ReactNode }) {
   return (
     <div className="absolute inset-0" style={{ filter: shadow }}>
       <div className="paper-forest absolute inset-0 overflow-hidden rounded-[3px]" style={{ clipPath: clip }}>
         <div className="absolute inset-0" style={{ background: shade }} />
+        {children}
       </div>
     </div>
   );
@@ -852,6 +867,351 @@ function Thread({
       </motion.button>
     </div>
   );
+}
+
+/* ── Embroidery on the envelope's face ─────────────────────────────────── */
+
+const leaf = (x: number, y: number, a: number, L: number, w: number) => {
+  const dx = Math.cos(a);
+  const dy = Math.sin(a);
+  const tx = x + dx * L;
+  const ty = y + dy * L;
+  const mx = x + (dx * L) / 2;
+  const my = y + (dy * L) / 2;
+  return `M${x} ${y} Q${mx - dy * w} ${my + dx * w} ${tx} ${ty} Q${mx + dy * w} ${my - dx * w} ${x} ${y}`;
+};
+const square = (x: number, y: number, r: number, turn: number) =>
+  `M${[0, 1, 2, 3].map((i) => `${x + Math.cos(turn + (i * Math.PI) / 2) * r} ${y + Math.sin(turn + (i * Math.PI) / 2) * r}`).join(" L")} Z`;
+
+type Run = { d: string; dash: string; w: number; delay: number; dur: number };
+type Knot = { x: number; y: number; r: number; delay: number };
+
+/**
+ * Gold-thread embroidery on the front of the envelope, sewn by a needle of
+ * light: a running seam inside the brass frame, the emblem's star in small at
+ * each corner, a sun of stitches around the emblem and a vine either side of it.
+ */
+function Embroidery({ W, H, delay, still }: { W: number; H: number; delay: number; still: boolean }) {
+  const runs: Run[] = [];
+  const knots: Knot[] = [];
+  const fx = 0.055 * W;
+  const fy = 0.055 * H;
+  const m = Math.max(7, W * 0.018);
+  // the seam inside the frame, from the top middle all the way round
+  const [x0, y0, x1, y1, r] = [fx + m, fy + m, W - fx - m, H - fy - m, 3];
+  runs.push({
+    d: `M${W / 2} ${y0} H${x1 - r} Q${x1} ${y0} ${x1} ${y0 + r} V${y1 - r} Q${x1} ${y1} ${x1 - r} ${y1} H${x0 + r} Q${x0} ${y1} ${x0} ${y1 - r} V${y0 + r} Q${x0} ${y0} ${x0 + r} ${y0} Z`,
+    dash: "4.2 2.8",
+    w: 1.3,
+    delay: 0,
+    dur: 2.6,
+  });
+  // rosettes on the frame's corners
+  const R = Math.max(5, W * 0.02);
+  [
+    [fx, fy],
+    [W - fx, fy],
+    [W - fx, H - fy],
+    [fx, H - fy],
+  ].forEach(([x, y], i) => {
+    runs.push({ d: square(x, y, R, Math.PI / 4), dash: "1.7 1.1", w: 1.05, delay: 0.5 + i * 0.3, dur: 0.5 });
+    runs.push({ d: square(x, y, R, 0), dash: "1.7 1.1", w: 1.05, delay: 0.7 + i * 0.3, dur: 0.5 });
+    knots.push({ x, y, r: 1.8, delay: 1.2 + i * 0.3 });
+  });
+  // a sun of stitches around the emblem
+  const es = Math.round(W * 0.13);
+  const cx = W / 2;
+  const cy = H * 0.14 + es / 2;
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
+    const r0 = es * 0.64;
+    const r1 = es * (i % 2 ? 0.74 : 0.84);
+    runs.push({
+      d: `M${cx + Math.cos(a) * r0} ${cy + Math.sin(a) * r0} L${cx + Math.cos(a) * r1} ${cy + Math.sin(a) * r1}`,
+      dash: `${(r1 - r0) * 0.55} ${(r1 - r0) * 0.15}`,
+      w: 1,
+      delay: 1 + i * 0.045,
+      dur: 0.22,
+    });
+  }
+  // and a vine either side of it, with leaves in lazy-daisy stitch
+  const L = W * 0.2;
+  for (const sd of [-1, 1]) {
+    const a0 = cx + sd * es * 0.95;
+    const a1 = a0 + sd * L;
+    const b = es * 0.12;
+    runs.push({
+      d: `M${a0} ${cy} C${a0 + sd * L * 0.33} ${cy - b}, ${a0 + sd * L * 0.66} ${cy + b}, ${a1} ${cy}`,
+      dash: "3 2",
+      w: 1.1,
+      delay: 1.6,
+      dur: 1.1,
+    });
+    [0.28, 0.52, 0.76].forEach((q, i) => {
+      const x = a0 + sd * L * q;
+      const y = cy + (i % 2 ? b * 0.45 : -b * 0.45);
+      const up = i % 2 ? 1 : -1;
+      const ang = sd > 0 ? (up < 0 ? -Math.PI * 0.3 : Math.PI * 0.3) : up < 0 ? -Math.PI * 0.7 : Math.PI * 0.7;
+      runs.push({ d: leaf(x, y, ang, es * 0.26, es * 0.08), dash: "1.6 0.9", w: 0.95, delay: 1.9 + i * 0.22, dur: 0.4 });
+    });
+    knots.push({ x: a1 + sd * 3, y: cy, r: 2, delay: 2.7 });
+  }
+  return <Stitchwork W={W} H={H} runs={runs} knots={knots} delay={delay} still={still} />;
+}
+
+/* the colours of gold thread on green paper, and on cream */
+const THREAD = {
+  dark: { shade: "rgba(0,0,0,.5)", body: "#c5a66d", light: "#f6e7bd", lightO: 0.75 },
+  light: { shade: "rgba(68,53,47,.32)", body: "#b08a4a", light: "#fbf0cf", lightO: 0.9 },
+};
+type Tone = keyof typeof THREAD;
+
+const pathOf = (pts: [number, number][], closed = true) =>
+  `M${pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L")}${closed ? " Z" : ""}`;
+
+/** A triangle moved inward by d on every side. */
+function insetTri(p: [number, number][], d: number): [number, number][] {
+  const area = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
+  const sgn = area > 0 ? 1 : -1;
+  const lines = p.map((a, i) => {
+    const b = p[(i + 1) % 3];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const l = Math.hypot(dx, dy);
+    const nx = (-dy / l) * sgn;
+    const ny = (dx / l) * sgn;
+    return { x: a[0] + nx * d, y: a[1] + ny * d, dx, dy };
+  });
+  return p.map((_, i) => {
+    const l1 = lines[(i + 2) % 3];
+    const l2 = lines[i];
+    const den = l1.dx * l2.dy - l1.dy * l2.dx;
+    const t = ((l2.x - l1.x) * l2.dy - (l2.y - l1.y) * l2.dx) / den;
+    return [l1.x + l1.dx * t, l1.y + l1.dy * t] as [number, number];
+  });
+}
+
+/** A closed, finely sampled convex outline moved inward by d. */
+function insetOutline(p: [number, number][], d: number): [number, number][] {
+  let area = 0;
+  p.forEach((a, i) => {
+    const b = p[(i + 1) % p.length];
+    area += a[0] * b[1] - b[0] * a[1];
+  });
+  const sgn = area > 0 ? 1 : -1;
+  return p.map((c, i) => {
+    const a = p[(i - 1 + p.length) % p.length];
+    const b = p[(i + 1) % p.length];
+    const tx = b[0] - a[0];
+    const ty = b[1] - a[1];
+    const l = Math.hypot(tx, ty) || 1;
+    return [c[0] + (-ty / l) * sgn * d, c[1] + (tx / l) * sgn * d] as [number, number];
+  });
+}
+
+/** The emblem's star in small (two squares), with a knot at its heart. */
+function rosette(x: number, y: number, R: number, delay: number, runs: Run[], knots: Knot[], w = 1.05) {
+  runs.push({ d: square(x, y, R, Math.PI / 4), dash: "1.7 1.1", w, delay, dur: 0.5 });
+  runs.push({ d: square(x, y, R, 0), dash: "1.7 1.1", w, delay: delay + 0.2, dur: 0.5 });
+  knots.push({ x, y, r: Math.max(1.5, R * 0.3), delay: delay + 0.6 });
+}
+
+/**
+ * Stitches and knots over a W×H piece of paper. `go` starts the needle (it
+ * waits until then); `still` shows the work already done.
+ */
+function Stitchwork({
+  W,
+  H,
+  runs,
+  knots,
+  delay = 0,
+  still,
+  go = true,
+  tone = "dark",
+}: {
+  W: number;
+  H: number;
+  runs: Run[];
+  knots: Knot[];
+  delay?: number;
+  still: boolean;
+  go?: boolean;
+  tone?: Tone;
+}) {
+  const c = THREAD[tone];
+  return (
+    <svg aria-hidden className="pointer-events-none absolute inset-0 overflow-visible" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+      {runs.map((run, i) => (
+        <Seam key={i} {...run} delay={delay + run.delay} W={W} H={H} still={still} go={go} tone={tone} />
+      ))}
+      {knots.map((k, i) => (
+        <motion.g
+          key={i}
+          initial={still ? false : { opacity: 0, scale: 0.2 }}
+          animate={still || go ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.2 }}
+          transition={{ delay: still ? 0 : delay + k.delay, duration: 0.35, ease: "backOut" }}
+          style={{ transformOrigin: `${k.x}px ${k.y}px` }}
+        >
+          <circle cx={k.x + 0.5} cy={k.y + 0.9} r={k.r} fill={c.shade} />
+          <circle cx={k.x} cy={k.y} r={k.r} fill={c.body} />
+          <circle cx={k.x - k.r * 0.3} cy={k.y - k.r * 0.35} r={k.r * 0.4} fill={c.light} />
+        </motion.g>
+      ))}
+    </svg>
+  );
+}
+
+/** One run of stitches, revealed as the needle (a point of light) sews along it. */
+function Seam({ d, dash, w, delay, dur, W, H, still, go, tone }: Run & { W: number; H: number; still: boolean; go: boolean; tone: Tone }) {
+  const id = useId().replace(/:/g, "");
+  const path = useRef<SVGPathElement>(null);
+  const prog = useMotionValue(still ? 1 : 0);
+  const nx = useMotionValue(-50);
+  const ny = useMotionValue(-50);
+  const needle = useTransform(prog, (p) => (p > 0.001 && p < 0.999 ? 1 : 0));
+  const c = THREAD[tone];
+  useEffect(() => {
+    if (still) return prog.set(1);
+    if (!go) return;
+    const off = prog.on("change", (p) => {
+      const el = path.current;
+      if (!el) return;
+      const pt = el.getPointAtLength(p * el.getTotalLength());
+      nx.set(pt.x);
+      ny.set(pt.y);
+    });
+    const run = animate(prog, 1, { delay, duration: dur, ease: [0.45, 0.05, 0.55, 0.95] });
+    return () => {
+      run.stop();
+      off();
+    };
+  }, [delay, dur, still, go, prog, nx, ny]);
+  return (
+    <g>
+      <mask id={`m${id}`} maskUnits="userSpaceOnUse" x={-20} y={-20} width={W + 40} height={H + 40}>
+        <motion.path d={d} fill="none" stroke="#fff" strokeWidth={w + 6} strokeLinecap="butt" style={{ pathLength: prog }} />
+      </mask>
+      <g mask={`url(#m${id})`} fill="none" strokeDasharray={dash} strokeLinecap="round">
+        <path d={d} stroke={c.shade} strokeWidth={w} transform="translate(.5 .9)" />
+        <path ref={path} d={d} stroke={c.body} strokeWidth={w} />
+        <path d={d} stroke={c.light} strokeOpacity={c.lightO} strokeWidth={w * 0.42} transform="translate(-.25 -.35)" />
+      </g>
+      {!still && (
+        <motion.g style={{ x: nx, y: ny, opacity: needle }}>
+          <circle r={6} fill="rgba(246,222,160,.28)" />
+          <circle r={1.7} fill="#fff7de" />
+        </motion.g>
+      )}
+    </g>
+  );
+}
+
+/* ── the back of the envelope, embroidered ─────────────────────────────── */
+
+/** A seam just inside each fold of the pocket: together, a frame round the back. */
+function FoldStitch({ W, H, tri, rose }: { W: number; H: number; tri: [number, number][]; rose?: boolean }) {
+  const d = Math.max(6, W * 0.024);
+  const runs: Run[] = [
+    { d: pathOf(insetTri(tri, d)), dash: "3.6 2.4", w: 1.2, delay: 0, dur: 1 },
+    { d: pathOf(insetTri(tri, d + 4)), dash: "1.4 2.6", w: 0.8, delay: 0, dur: 1 },
+  ];
+  const knots: Knot[] = insetTri(tri, d).map(([x, y]) => ({ x, y, r: 1.8, delay: 0 }));
+  if (rose) {
+    // a rosette and a little vine of knots on the bottom fold
+    const cx = W / 2;
+    const cy = H * 0.79;
+    rosette(cx, cy, W * 0.03, 0, runs, knots);
+    for (const sd of [-1, 1]) for (let i = 1; i <= 3; i++) knots.push({ x: cx + sd * (W * 0.045 + i * W * 0.035), y: cy, r: i === 2 ? 1.7 : 1.2, delay: 0 });
+  }
+  return <Stitchwork W={W} H={H} runs={runs} knots={knots} still />;
+}
+
+/** The flap: a seam along its curved edge and a sun of stitches round the button. */
+function FlapStitch({ W, FH }: { W: number; FH: number }) {
+  const sx = W / 300;
+  const sy = FH / 112;
+  const bez = (p0: number[], p1: number[], p2: number[], p3: number[], n: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const t = i / n;
+      const u = 1 - t;
+      return [
+        (u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0]) * sx,
+        (u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]) * sy,
+      ] as [number, number];
+    });
+  // the flap's outline, clockwise: top edge, then down its curves to the point and back up
+  const outline: [number, number][] = [
+    ...Array.from({ length: 30 }, (_, i) => [(i / 30) * W, 0] as [number, number]),
+    [W, 4 * sy],
+    ...bez([300, 4], [262, 48], [182, 82], [150, 112], 40),
+    ...bez([150, 112], [118, 82], [38, 48], [0, 4], 40),
+  ];
+  const d = Math.max(7, W * 0.026);
+  const runs: Run[] = [
+    { d: pathOf(insetOutline(outline, d)), dash: "3.6 2.4", w: 1.2, delay: 0, dur: 1 },
+    { d: pathOf(insetOutline(outline, d + 4)), dash: "1.4 2.6", w: 0.8, delay: 0, dur: 1 },
+  ];
+  const knots: Knot[] = [];
+  // the brass button sits at the point: a ring and rays of stitches round it
+  const bx = W / 2;
+  const by = FH - W * 0.012;
+  const r0 = W * 0.042;
+  for (let i = 0; i < 16; i++) {
+    const a = Math.PI + (i / 15) * Math.PI; // only the half above the point
+    const r1 = r0 + W * (i % 2 ? 0.014 : 0.024);
+    runs.push({ d: `M${bx + Math.cos(a) * r0} ${by + Math.sin(a) * r0} L${bx + Math.cos(a) * r1} ${by + Math.sin(a) * r1}`, dash: "40 0", w: 1, delay: 0, dur: 1 });
+  }
+  return <Stitchwork W={W} H={FH} runs={runs} knots={knots} still />;
+}
+
+/* ── the letter, embroidered ───────────────────────────────────────────── */
+
+/** The folded letter's cover: a double frame, with the star at each corner. */
+function CoverStitch({ W, H }: { W: number; H: number }) {
+  const x0 = W * 0.05;
+  const y0 = H * 0.05;
+  const x1 = W - x0;
+  const y1 = H - y0;
+  const runs: Run[] = [
+    { d: pathOf([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]), dash: "3.2 2.2", w: 1.1, delay: 0, dur: 1 },
+    { d: pathOf([[x0 + 4, y0 + 4], [x1 - 4, y0 + 4], [x1 - 4, y1 - 4], [x0 + 4, y1 - 4]]), dash: "1.3 2.3", w: 0.75, delay: 0, dur: 1 },
+  ];
+  const knots: Knot[] = [];
+  for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) rosette(x, y, Math.max(4, W * 0.022), 0, runs, knots, 0.9);
+  return <Stitchwork W={W} H={H} runs={runs} knots={knots} still tone="light" />;
+}
+
+/**
+ * The open letter's frame, in two halves either side of the fold: once the
+ * letter has unfolded, the needle sews it from the star at the top, down both
+ * sides and across the fold, to meet at the bottom.
+ */
+function LetterFrame({ W, H, half, go, still }: { W: number; H: number; half: "top" | "bottom"; go: boolean; still: boolean }) {
+  const x0 = W * 0.05;
+  const x1 = W * 0.95;
+  const runs: Run[] = [];
+  const knots: Knot[] = [];
+  const R = Math.max(4.5, W * 0.024);
+  if (half === "top") {
+    const y = H * 0.06;
+    for (const [i, x] of [x0, x1].entries()) {
+      const inset = x === x0 ? 4 : -4;
+      runs.push({ d: `M${W / 2} ${y} H${x} V${H}`, dash: "3.4 2.2", w: 1.15, delay: i * 0.05, dur: 1.15 });
+      runs.push({ d: `M${W / 2} ${y + 4} H${x + inset} V${H}`, dash: "1.3 2.4", w: 0.75, delay: 0.3, dur: 1.15 });
+      rosette(x, y, R, 0.55, runs, knots, 0.95);
+    }
+  } else {
+    const y = H * 0.94;
+    for (const [i, x] of [x0, x1].entries()) {
+      const inset = x === x0 ? 4 : -4;
+      runs.push({ d: `M${x} 0 V${y} H${W / 2}`, dash: "3.4 2.2", w: 1.15, delay: 1.15 + i * 0.05, dur: 1.15 });
+      runs.push({ d: `M${x + inset} 0 V${y - 4} H${W / 2}`, dash: "1.3 2.4", w: 0.75, delay: 1.45, dur: 1.15 });
+      rosette(x, y, R, 1.75, runs, knots, 0.95);
+    }
+    rosette(W / 2, y, R * 0.8, 2.45, runs, knots, 0.9);
+  }
+  return <Stitchwork W={W} H={H} runs={runs} knots={knots} still={still} go={go} delay={0.35} tone="light" />;
 }
 
 /** A streak of light across the foil emblem, masked to its exact shape. */

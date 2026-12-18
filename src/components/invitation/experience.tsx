@@ -19,7 +19,13 @@ import { Stage } from "./stage";
 type Stage = "intro" | "revealing" | "open";
 
 // the opening envelope is only needed once per visit: load it on its own
-const EnvelopeIntro = dynamic(() => import("./envelope-intro").then((m) => m.EnvelopeIntro), { ssr: false });
+const EnvelopeIntro = dynamic(() => import("./envelope-intro").then((m) => m.EnvelopeIntro), {
+  ssr: false,
+  // the intro's own darkness while it loads, so the page never flashes light first
+  loading: () => (
+    <div className="fixed inset-0 z-40" style={{ background: "radial-gradient(110% 85% at 50% 44%, #3d5344 0%, #2c3d32 42%, #18221b 100%)" }} />
+  ),
+});
 
 interface Props {
   token: string;

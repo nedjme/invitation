@@ -15,7 +15,7 @@ import { threads, type Formation, type Rect, type Tone } from "../threads/field"
 import { Countdown } from "./countdown";
 import { Lightbox } from "./gallery";
 import { Guestbook } from "./guestbook";
-import { RsvpSection } from "./rsvp";
+import { RsvpSection, type Sigil } from "./rsvp";
 
 const SILK = [0.22, 1, 0.36, 1] as const;
 const IVORY = "#f2e8cf";
@@ -306,7 +306,7 @@ function Ceremony({ view, t, lang, frame, n }: Ctx & { n: number }) {
   return (
     <div className="flex w-full flex-col items-center text-center">
       {/* a Moorish arch, drawn by the threads, around the ceremony */}
-      <div ref={frame} className="relative w-[min(88vw,26rem)] px-[10%] pt-[15%] pb-[clamp(1.4rem,4svh,2.4rem)]">
+      <div ref={frame} className="relative w-[min(88vw,26rem)] px-[10%] sm:w-[min(80vw,31rem)] pt-[15%] pb-[clamp(1.4rem,4svh,2.4rem)]">
         <Heading n={n} title={t.chCeremony} tone="light" />
         <In d={0.3}>
           <p className="mt-[clamp(0.8rem,2.6svh,1.6rem)] font-serif text-[clamp(2.1rem,6svh,2.7rem)] leading-none font-light text-gold-deep italic">
@@ -373,6 +373,27 @@ function Evening({ view, t, lang, frame, n }: Ctx & { n: number }) {
   );
 }
 
+/** Where the threads draw the reply's symbol, inside the box above it. */
+function sigilForm(s: Sigil, r: Rect): Formation {
+  const cx = r.x + r.w / 2;
+  const cy = r.y + r.h / 2;
+  const box = (w: number, h: number): Rect => ({ x: cx - w / 2, y: cy - h / 2, w, h });
+  switch (s.kind) {
+    case "knot":
+      return { kind: "knot", rect: box(Math.min(r.w, 168), Math.min(r.h, 88)) };
+    case "coil":
+      return { kind: "coil", rect: r, n: s.n };
+    case "door":
+      return { kind: "door", rect: r };
+    case "tagine":
+      return { kind: "tagine", rect: r };
+    case "letter":
+      return { kind: "letter", rect: box(r.w, r.h * 0.9) };
+    case "seal":
+      return { kind: "medallion", rect: box(r.h * 0.62, r.h * 0.62) };
+  }
+}
+
 /* ── the stage ──────────────────────────────────────────────────────────── */
 
 interface StageProps {
@@ -400,6 +421,9 @@ export function Stage({ view, t, lang, token, guest, rsvp, onSubmitted, start, h
   const reduce = !!useReducedMotion();
   const { play } = useSound();
 
+  // the symbol the threads draw over the reply, step by step
+  const [sigil, setSigil] = useState<Sigil>({ kind: "knot" });
+
   const scenes: Scene[] = [
     { id: "cover", tone: "light", title: `${view.partnerOneFirst} & ${view.partnerTwoFirst}`, form: (rect) => ({ kind: "medallion", rect }), ground: "ivory" },
     { id: "letter", tone: "light", title: t.chLetter, form: (rect) => ({ kind: "page", rect }), ground: "linen" },
@@ -409,7 +433,7 @@ export function Stage({ view, t, lang, token, guest, rsvp, onSubmitted, start, h
     { id: "day", tone: "dark", title: t.chDay, form: (rect) => ({ kind: "rings", rect }), ground: "olive" },
     { id: "ceremony", tone: "light", title: t.chCeremony, form: (rect) => ({ kind: "arch", rect }), ground: "stone" },
     { id: "evening", tone: "dark", title: t.chEvening, form: (rect) => ({ kind: "night", rect }), ground: "night" },
-    { id: "answer", tone: "light", title: t.chAnswer, form: (rect) => ({ kind: "knot", rect }), ground: "ivory" },
+    { id: "answer", tone: "light", title: t.chAnswer, form: (rect) => sigilForm(sigil, rect), ground: "ivory" },
     ...(view.guestbookEnabled
       ? [{ id: "guestbook", tone: "light", title: t.guestbook, form: (rect: Rect) => ({ kind: "page", rect }), ground: "linen" } as Scene]
       : []),
@@ -444,7 +468,7 @@ export function Stage({ view, t, lang, token, guest, rsvp, onSubmitted, start, h
     threads.shift(sc?.scrollTop ?? 0);
     threads.tone(scene.tone);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, lang]);
+  }, [index, lang, scene.id === "answer" ? JSON.stringify(sigil) : ""]);
 
   useLayoutEffect(() => {
     scrollers.current[index]?.scrollTo({ top: 0 });
@@ -572,9 +596,9 @@ export function Stage({ view, t, lang, token, guest, rsvp, onSubmitted, start, h
       case "answer":
         return (
           <div className="flex w-full flex-col items-center">
-            <div ref={c.frame} className="h-[5.5rem] w-[10.5rem] shrink-0" />
-            <Heading n={n("answer")} title={t.chAnswer} lead={t.chAnswerLead} tone="light" d={0.1} />
-            <In d={0.35} className="mt-6 w-full max-w-xl">
+            {/* the threads draw each step's symbol here */}
+            <div ref={c.frame} className="mb-4 h-[5.5rem] w-[11rem] shrink-0 short:mb-2 short:h-[4.25rem] sm:mb-5 sm:h-[6.5rem] sm:w-[12rem]" />
+            <In d={0.15} className="w-full max-w-xl">
               <RsvpSection
                 token={token}
                 guest={guest}
@@ -584,7 +608,9 @@ export function Stage({ view, t, lang, token, guest, rsvp, onSubmitted, start, h
                 questions={view.questions}
                 t={t}
                 lang={lang}
+                chapter={n("answer")}
                 onSubmitted={onSubmitted}
+                onSigil={setSigil}
               />
             </In>
           </div>
@@ -626,7 +652,14 @@ export function Stage({ view, t, lang, token, guest, rsvp, onSubmitted, start, h
             aria-hidden={!on}
             onScroll={on ? (e) => threads.shift(e.currentTarget.scrollTop) : undefined}
           >
-            <div className="flex min-h-full flex-col items-center justify-center px-5 pt-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))] pb-[calc(env(safe-area-inset-bottom)+8rem)] sm:px-8 sm:pb-[calc(env(safe-area-inset-bottom)+6.5rem)]">
+            <div
+              className={`flex min-h-full flex-col items-center px-5 pb-[calc(env(safe-area-inset-bottom)+8rem)] sm:px-8 sm:pb-[calc(env(safe-area-inset-bottom)+6.5rem)] ${
+                // the reply's steps change height: anchored to the top, its symbol stays put
+                s.id === "answer"
+                  ? "justify-start pt-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem),9svh)] short:pt-[max(3.6rem,calc(env(safe-area-inset-top)+3rem))] short:pb-[calc(env(safe-area-inset-bottom)+7rem)]"
+                  : "justify-center pt-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))]"
+              }`}
+            >
               {content(s, i)}
             </div>
           </motion.div>

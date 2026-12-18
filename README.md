@@ -160,9 +160,10 @@ built from [`src/lib/brand/emblem.ts`](src/lib/brand/emblem.ts);
 embossed, embossed on olive, monochrome (walnut, ivory, black) and the favicon
 (also copied to `src/app/icon.svg`).
 
-**The opening.** Gold threads fly in out of the dark, swing round through
-depth and braid themselves into the edge of an envelope; the deep
-forest-green paper, addressed to the guest in brass foil, appears inside them.
+**The opening.** Six gold threads spiral up out of the dark like comets, each
+trailing light; they close in and twist into one cord, and its glowing tip runs
+round the outline of an envelope, laying the edge in a single stroke. The deep
+forest-green paper, addressed to the guest in brass foil, then appears inside it.
 The envelope is tied with one more gold thread: the guest pulls it (drag the
 brass charm, or just tap; this also unlocks sound) and it slides off. From
 there everything happens by itself: the envelope turns over, the flap swings
@@ -188,6 +189,31 @@ evening, and an infinity knot over the reply. The scenery changes with them
 (ivory, linen, olive at dusk, a night sky). The threads are one canvas drawn in
 perspective, in [`src/components/threads/field.tsx`](src/components/threads/field.tsx);
 with *reduce motion* they are drawn still and the chapters simply fade.
+
+**The embroidery.** Once the threads have settled into a shape, a needle of
+light sews finer work into it in gold running stitch and French knots: on the
+envelope's face a seam inside the frame, the emblem's star at each corner, a
+sun of stitches round the monogram and a leafy vine either side. Turned over,
+the back is embroidered too: seams inside every fold, which together make a
+frame, a sun of stitches round the brass button and a rosette below it; the
+folded letter's cover has a double frame with a star at each corner, and once
+the letter has unfolded the needle sews its frame, from the star at the top,
+down both sides and across the fold, to meet at the bottom. In the story, a sunburst round the cover's star, rosettes on the letter's corners, a stitched
+orbit round the rings, a polylobed Moorish arch inside the ceremony's arch, a
+constellation in the night sky. The envelope's embroidery is SVG on the paper
+itself (so it tilts and turns with it); the rest is part of the thread canvas.
+
+**The answer.** The reply is a short ritual, one question per screen, and the
+threads draw a small symbol above each: the knot for *will you come?*, one
+loop of thread per guest while they count their party, a horseshoe doorway
+with a lantern for *a place to stay*, a tagine for the table, a little
+envelope for their message, and the emblem's star over the reply card they
+check before sending. Single choices move on by themselves; food is a set of
+choices (everything, vegetarian, vegan, pescatarian, halal, gluten-free,
+lactose-free, or an allergy written in), saved as plain words in the
+`dietary` field. The extra questions from the admin each get their own step.
+On the reply card any line can be tapped to change it, and a guest who
+changes an earlier reply starts there.
 
 **Sealing the reply.** When a guest says yes, their reply card slides into a
 green envelope, the flap folds shut, and they press the wax seal onto it
@@ -219,4 +245,12 @@ the guest's first tap; the on/off and volume control (music and effects
 separately) sits in a corner and is remembered for the browser session. To
 replace an effect with a recording, put the file in `public/audio/sfx/` and
 list it in [`src/lib/audio/manifest.ts`](src/lib/audio/manifest.ts).
+
+**On phones.** Phones only allow sound to start from a finished gesture (a tap
+lifting off, a click, a key), not from a finger going down or dragging, so
+every such gesture wakes the sound if it is still asleep and starts music that
+was asked for too early. On iPhone the page asks to play like a music player
+(the `audioSession` API in Safari 17+, a silent looping clip on older iOS), so
+it is heard even with the ring/silent switch on; the guest can still turn it
+off with the sound control.
 

@@ -70,6 +70,25 @@ export function SoundProvider({
 
   useEffect(() => () => engine.current?.dispose(), []);
 
+  // Phones only let sound start from a gesture that has finished (a tap's
+  // end, a click, a key), not from a finger going down or dragging. So every
+  // such gesture anywhere on the page wakes the sound if it is still asleep,
+  // and starts music that was asked for before it was allowed.
+  const prefsRef = useRef(prefs);
+  const unlockRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    prefsRef.current = prefs;
+  }, [prefs]);
+  useEffect(() => {
+    const wake = () => {
+      if (!prefsRef.current.on || engine.current?.awake) return;
+      unlockRef.current();
+    };
+    const events = ["pointerup", "touchend", "click", "keydown"] as const;
+    events.forEach((e) => window.addEventListener(e, wake, { capture: true, passive: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, wake, { capture: true }));
+  }, []);
+
   const unlock = useCallback(() => {
     if (!EngineCtor.current) return;
     if (!engine.current) {
@@ -84,6 +103,9 @@ export function SoundProvider({
     setUnlocked(true);
     if (musicWanted.current && musicEnabled) engine.current.startMusic(trackUrl);
   }, [prefs, musicEnabled, trackUrl]);
+  useEffect(() => {
+    unlockRef.current = unlock;
+  }, [unlock]);
 
   const api = useMemo<SoundApi>(
     () => ({

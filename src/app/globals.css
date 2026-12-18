@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* short screens (small phones): the reply tightens up to fit without scrolling */
+@custom-variant short (@media (max-height: 720px));
+
 /* ── Palette ─────────────────────────────────────────────────────────────────
    Runtime-themable values live in CSS variables (the invitation swaps accent &
    paper per the admin's theme settings); Tailwind utilities read from them. */

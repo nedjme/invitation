@@ -132,6 +132,25 @@ const en = {
   celebrateTitle: (name: string) => `Wonderful, ${name}.`,
   finalHeadline: (date: string) => `One more reason to look forward to ${date}.`,
   finalThanks: "Thank you for being part of our story.",
+  continue: "Continue",
+  reviewTitle: "Your reply, ready to be sealed",
+  reviewLead: "Tap a line to change it.",
+  rowStay: "A place to stay",
+  rowTable: "At the table",
+  rowWords: "Your words",
+  noMessage: "No message",
+  tableHint: "For you and those coming with you.",
+  dietAll: "Everything, gladly",
+  diets: {
+    vegetarian: "Vegetarian",
+    vegan: "Vegan",
+    pescatarian: "Pescatarian",
+    halal: "Halal",
+    glutenFree: "Gluten-free",
+    lactoseFree: "Lactose-free",
+  },
+  dietOther: "An allergy, or something else",
+  dietOtherPlaceholder: "Tell us (nuts, shellfish…)",
 };
 
 export type Dict = typeof en;
@@ -271,6 +290,25 @@ const fr: Dict = {
   celebrateTitle: (name: string) => `Merveilleux, ${name}.`,
   finalHeadline: (date: string) => `Une raison de plus d'attendre le ${date} avec impatience.`,
   finalThanks: "Merci de faire partie de notre histoire.",
+  continue: "Continuer",
+  reviewTitle: "Votre réponse, prête à être scellée",
+  reviewLead: "Touchez une ligne pour la modifier.",
+  rowStay: "Hébergement",
+  rowTable: "À table",
+  rowWords: "Votre mot",
+  noMessage: "Pas de message",
+  tableHint: "Pour vous et ceux qui vous accompagnent.",
+  dietAll: "De tout, avec plaisir",
+  diets: {
+    vegetarian: "Végétarien",
+    vegan: "Végan",
+    pescatarian: "Pescétarien",
+    halal: "Halal",
+    glutenFree: "Sans gluten",
+    lactoseFree: "Sans lactose",
+  },
+  dietOther: "Une allergie, ou autre chose",
+  dietOtherPlaceholder: "Dites-nous (fruits à coque, crustacés…)",
 };
 
 export const dictionaries: Record<Lang, Dict> = { en, fr };

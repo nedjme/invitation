@@ -30,6 +30,64 @@ const MOTIFS: [number[], number[]][] = [
 
 type Levels = { on: boolean; music: number; sfx: number };
 
+/* ── phones ─────────────────────────────────────────────────────────────
+ * On an iPhone, Web Audio is silenced by the ring/silent switch unless the
+ * page asks for "playback" audio, as a music player does. Safari 17+ has an
+ * API for that; older iOS only switches when a media element is playing, so
+ * there we loop an inaudible clip while the guest has sound on.
+ */
+type Session = { type: string };
+let keepAlive: HTMLAudioElement | null = null;
+
+const isIOS = () =>
+  /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+/** Half a second of silence, as a tiny WAV. */
+function silence() {
+  const n = 4000;
+  const b = new Uint8Array(44 + n);
+  const v = new DataView(b.buffer);
+  const str = (o: number, x: string) => [...x].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
+  str(0, "RIFF");
+  v.setUint32(4, 36 + n, true);
+  str(8, "WAVEfmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true);
+  v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true);
+  str(36, "data");
+  v.setUint32(40, n, true);
+  b.fill(128, 44);
+  let bin = "";
+  b.forEach((x) => (bin += String.fromCharCode(x)));
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+
+/** Ask the phone to play this page's sound even with the silent switch on. */
+function playThroughSilentSwitch(on: boolean) {
+  const session = (navigator as Navigator & { audioSession?: Session }).audioSession;
+  if (session) {
+    try {
+      if (session.type !== "playback") session.type = "playback";
+    } catch {
+      /* not allowed here: nothing to do */
+    }
+    return;
+  }
+  if (!isIOS()) return;
+  if (!on) return keepAlive?.pause();
+  if (!keepAlive) {
+    keepAlive = new Audio(silence());
+    keepAlive.loop = true;
+    keepAlive.setAttribute("playsinline", "");
+    keepAlive.setAttribute("x-webkit-airplay", "deny");
+  }
+  if (keepAlive.paused) void keepAlive.play().catch(() => {});
+}
+
 export class AudioEngine {
   readonly ctx: AudioContext;
   private master: GainNode;
@@ -46,11 +104,14 @@ export class AudioEngine {
   private trackGain: GainNode | null = null;
   private levels: Levels = { on: true, music: 0.7, sfx: 0.8 };
   private onVisibility = () => {
-    if (document.hidden) void this.ctx.suspend();
-    else if (this.levels.on) void this.ctx.resume();
+    if (document.hidden) {
+      void this.ctx.suspend();
+      keepAlive?.pause();
+    } else if (this.levels.on) void this.ctx.resume().catch(() => {});
   };
 
   constructor() {
+    playThroughSilentSwitch(true);
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     this.ctx = new Ctx({ latencyHint: "interactive" });
     const c = this.ctx;
@@ -90,10 +151,33 @@ export class AudioEngine {
 
   /* ── lifecycle & levels ──────────────────────────────────────────────── */
 
-  /** Must be called from a user gesture the first time. */
+  /**
+   * Must be called from a user gesture (a tap that ends, a click, a key):
+   * phones refuse sound started from a finger merely going down or moving.
+   * Safe to call on every gesture; it only does work while something sleeps.
+   */
   resume() {
-    if (this.ctx.state !== "running") void this.ctx.resume();
+    if (this.levels.on) playThroughSilentSwitch(true);
+    if (this.ctx.state !== "running") {
+      void this.ctx.resume().catch(() => {});
+      // the old iOS kick: a silent sound started inside the gesture
+      try {
+        const s = this.ctx.createBufferSource();
+        s.buffer = this.ctx.createBuffer(1, 1, 22050);
+        s.connect(this.ctx.destination);
+        s.start(0);
+      } catch {
+        /* ignore */
+      }
+    }
+    // a track whose first play() was refused gets another chance now
+    if (this.trackEl?.paused && this.levels.on) void this.trackEl.play().catch(() => {});
     void this.loadFiles();
+  }
+
+  /** True when nothing is waiting for a gesture to be heard. */
+  get awake() {
+    return this.ctx.state === "running" && !this.trackEl?.paused;
   }
 
   setLevels(l: Levels) {
@@ -106,11 +190,17 @@ export class AudioEngine {
     if (this.trackEl) this.trackEl.volume = l.on ? l.music * 0.8 : 0;
     if (l.on && this.ctx.state === "suspended" && !document.hidden) void this.ctx.resume();
     // fully silent: let the audio thread rest once the fade has finished
-    if (!l.on) window.setTimeout(() => !this.levels.on && void this.ctx.suspend(), 900);
+    if (!l.on)
+      window.setTimeout(() => {
+        if (this.levels.on) return;
+        void this.ctx.suspend();
+        playThroughSilentSwitch(false);
+      }, 900);
   }
 
   dispose() {
     this.stopMusic();
+    keepAlive?.pause();
     document.removeEventListener("visibilitychange", this.onVisibility);
     void this.ctx.close();
   }
